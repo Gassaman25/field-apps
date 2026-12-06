@@ -25,6 +25,14 @@ for (const file of ["index.html", "app.css", "manifest.webmanifest"]) {
 fs.cpSync("apps/macadamia/icons", path.join(site, "icons"), { recursive: true });
 fs.cpSync("apps/macadamia/logos", path.join(site, "logos"), { recursive: true });
 
+// Standalone page, copied byte-for-byte. It is not part of the field-report precache.
+const counterDir = path.join(site, "macadamia-counter");
+fs.mkdirSync(counterDir, { recursive: true });
+fs.copyFileSync(
+  path.join("public", "macadamia-counter", "index.html"),
+  path.join(counterDir, "index.html"),
+);
+
 const version = new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14);
 const assets = [
   "./",

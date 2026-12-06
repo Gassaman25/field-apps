@@ -28,6 +28,11 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // The nut-drop counter is a separate page. Leave it to the network so this
+  // worker neither serves nor replaces it.
+  const scopePath = new URL(self.registration.scope).pathname.replace(/\/?$/, "/");
+  const counterPath = `${scopePath}macadamia-counter`;
+  if (url.pathname === counterPath || url.pathname.startsWith(`${counterPath}/`)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(request, { ignoreSearch: true });
