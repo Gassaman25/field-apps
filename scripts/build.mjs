@@ -33,6 +33,10 @@ fs.copyFileSync(
   path.join(counterDir, "index.html"),
 );
 
+// Review copy of the yield counter. Separate folder and storage key; not precached.
+const previewDir = path.join(site, "macadamia-counter-preview");
+fs.cpSync(path.join("public", "macadamia-counter-preview"), previewDir, { recursive: true });
+
 const version = new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14);
 const assets = [
   "./",

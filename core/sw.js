@@ -28,11 +28,15 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  // The nut-drop counter is a separate page. Leave it to the network so this
-  // worker neither serves nor replaces it.
+  // The nut-drop counter and its preview are separate pages. Leave them to the
+  // network so this worker neither serves nor replaces them. Match each name
+  // exactly: "macadamia-counter" must not also swallow "macadamia-counter-preview".
   const scopePath = new URL(self.registration.scope).pathname.replace(/\/?$/, "/");
-  const counterPath = `${scopePath}macadamia-counter`;
-  if (url.pathname === counterPath || url.pathname.startsWith(`${counterPath}/`)) return;
+  const standalone = ["macadamia-counter", "macadamia-counter-preview"];
+  if (standalone.some((name) => {
+    const full = `${scopePath}${name}`;
+    return url.pathname === full || url.pathname.startsWith(`${full}/`);
+  })) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(request, { ignoreSearch: true });
