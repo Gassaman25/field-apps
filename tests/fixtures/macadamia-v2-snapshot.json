@@ -1,0 +1,60 @@
+{
+  "activeTab": "count",
+  "activeBlockId": "blk-existing",
+  "currentCount": 4,
+  "currentSide": "Left",
+  "currentGps": { "lat": -24.8661, "lng": 152.3489, "accuracyM": 6 },
+  "deviceLabel": "keep-me-too",
+  "blocks": [
+    {
+      "id": "blk-existing",
+      "name": "North Ridge",
+      "cultivar": "741",
+      "areaHa": 6.5,
+      "calcMethod": "per_tree",
+      "rowSpacingM": 8,
+      "treeSpacingM": 4,
+      "canopyWidthM": 4,
+      "quadratM2": 1,
+      "nutWeightG": 6,
+      "targetSpots": 12,
+      "pricePerKg": 3.5,
+      "samplingMode": "Alternate",
+      "samples": [
+        {
+          "id": "s-100",
+          "count": 14,
+          "side": "Left",
+          "note": "Row 4, Tree 2",
+          "time": "07:41",
+          "gps": { "lat": -24.86611, "lng": 152.34892, "accuracyM": 5 }
+        },
+        {
+          "id": "s-101",
+          "count": 9,
+          "side": "Right",
+          "note": "",
+          "time": "07:46",
+          "gps": null
+        }
+      ]
+    },
+    {
+      "id": "blk-plain",
+      "name": "Creek",
+      "cultivar": "A203",
+      "areaHa": 3,
+      "calcMethod": "under_canopy",
+      "rowSpacingM": 10,
+      "treeSpacingM": 5,
+      "canopyWidthM": 3.5,
+      "quadratM2": 0.25,
+      "nutWeightG": 5,
+      "targetSpots": 15,
+      "pricePerKg": 0,
+      "samplingMode": "Both",
+      "samples": [],
+      "scoutNote": "keep me"
+    }
+  ]
+}

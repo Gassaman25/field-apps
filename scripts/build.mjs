@@ -28,10 +28,9 @@ fs.cpSync("apps/macadamia/logos", path.join(site, "logos"), { recursive: true })
 // Standalone page, copied byte-for-byte. It is not part of the field-report precache.
 const counterDir = path.join(site, "macadamia-counter");
 fs.mkdirSync(counterDir, { recursive: true });
-fs.copyFileSync(
-  path.join("public", "macadamia-counter", "index.html"),
-  path.join(counterDir, "index.html"),
-);
+for (const file of ["index.html", "model.js"]) {
+  fs.copyFileSync(path.join("public", "macadamia-counter", file), path.join(counterDir, file));
+}
 
 // Review copy of the yield counter. Separate folder and storage key; not precached.
 const previewDir = path.join(site, "macadamia-counter-preview");

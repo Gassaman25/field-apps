@@ -57,8 +57,9 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Top Header -->
-  <header class="bg-[#1B4332] text-white sticky top-0 z-30 shadow-sm">
+  <!-- Header and tabs stick together so a taller phone header cannot cover the tabs. -->
+  <div id="app-chrome" class="sticky top-0 z-30">
+  <header class="bg-[#1B4332] text-white shadow-sm">
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-[#2D6A4F] border border-white/15 flex items-center justify-center shrink-0">
@@ -66,11 +67,12 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight truncate">Macadamia Field Counter</h1>
-          <p class="text-xs text-[#B7E4C7] truncate">In-Field Nut Drop &amp; Yield Loss</p>
+          <p id="header-subtitle" class="text-xs text-[#B7E4C7] truncate">Choose drop or on-tree yield</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-change-mode" type="button" class="tap-btn hidden px-2.5 py-1.5 rounded-lg border border-white/30 text-white text-xs font-semibold" title="Choose drop or yield">Switch</button>
         <button id="header-new-block-btn" type="button" class="tap-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2D6A4F] hover:bg-[#3A8162] text-white text-xs sm:text-sm font-semibold border border-white/15">
           <i data-lucide="plus" class="w-4 h-4"></i>
           <span>New Block</span>
@@ -83,7 +85,7 @@
       <div class="max-w-4xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0 flex-1">
           <span class="text-[11px] uppercase tracking-wider font-semibold text-[#95D5B2] shrink-0">Active Block:</span>
-          <select id="active-block-select" aria-label="Select active orchard block" class="bg-[#1B4332] text-white text-sm font-semibold rounded-lg px-2.5 py-1 border border-white/20 focus:outline-none focus:ring-2 focus:ring-[#95D5B2] max-w-full truncate flex-1 sm:flex-none sm:min-w-[220px]">
+          <select id="active-block-select" aria-label="Select active orchard block" class="bg-white text-slate-900 text-sm font-semibold rounded-lg px-2.5 py-1 border border-white/40 focus:outline-none focus:ring-2 focus:ring-[#95D5B2] max-w-full truncate flex-1 sm:flex-none sm:min-w-[220px]">
           </select>
         </div>
         <div id="header-block-meta" class="text-xs text-[#D8F3DC] font-medium flex items-center gap-2 flex-wrap">
@@ -93,7 +95,7 @@
   </header>
 
   <!-- Navigation Tabs -->
-  <nav class="bg-[#F4F3EE] border-b border-[#E5E2D9] sticky top-[96px] sm:top-[100px] z-20">
+  <nav id="mode-nav" class="hidden bg-[#F4F3EE] border-b border-[#E5E2D9]">
     <div class="max-w-4xl mx-auto px-3 py-2">
       <div class="grid grid-cols-4 gap-1.5 bg-[#ECEAE3] p-1 rounded-xl" role="tablist">
         <button type="button" data-tab="count" role="tab" class="tab-btn tap-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all tab-active">
@@ -115,12 +117,29 @@
       </div>
     </div>
   </nav>
+  </div>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-4 pb-16 space-y-4">
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-4 pb-28 space-y-4">
+
+    <!-- ==================== START ==================== -->
+    <section id="view-start" class="space-y-4">
+      <div class="pt-2">
+        <h2 class="text-xl font-extrabold text-slate-900">What are you assessing?</h2>
+        <p class="text-sm text-slate-600 mt-1">Yield is an on-tree count before harvest. Drop is the nuts already on the ground. Blocks, tree spacing and NIS nut weight are shared.</p>
+      </div>
+      <button id="btn-assess-drop" type="button" class="tap-btn w-full rounded-2xl bg-[#1B4332] text-white px-5 py-8 shadow-sm text-left">
+        <span class="block text-2xl font-extrabold">Assess drop</span>
+        <span class="block text-sm font-medium text-[#B7E4C7] mt-1">Nuts on the ground</span>
+      </button>
+      <button id="btn-assess-yield" type="button" class="tap-btn w-full rounded-2xl bg-[#D97706] text-white px-5 py-8 shadow-sm text-left">
+        <span class="block text-2xl font-extrabold">Assess yield</span>
+        <span class="block text-sm font-medium text-amber-100 mt-1">On the tree, before harvest</span>
+      </button>
+    </section>
 
     <!-- ==================== TAB 1: FIELD COUNT ==================== -->
-    <section id="view-count" class="space-y-4">
+    <section id="view-count" class="hidden space-y-4">
 
       <!-- Live KPI Strip -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -273,9 +292,92 @@
             </button>
           </div>
         </div>
-        <div id="samples-list-container" class="divide-y divide-slate-100 max-h-[380px] overflow-y-auto">
+        <div id="samples-list-container" class="divide-y divide-slate-100 max-h-[380px] overflow-y-auto overscroll-contain" style="-webkit-overflow-scrolling:touch;touch-action:pan-y">
         </div>
       </div>
+    </section>
+
+    <!-- ==================== YIELD COUNT ==================== -->
+    <section id="view-yield" class="hidden space-y-4">
+      <div id="yield-result-card" class="card-surface p-4 space-y-1">
+        <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">On-tree yield</div>
+        <div id="yield-result-tha" class="text-4xl font-extrabold text-[#1B4332] leading-tight">—</div>
+        <div id="yield-result-range" class="text-base font-bold text-slate-800">Log sample trees to estimate yield</div>
+        <div id="yield-result-stats" class="text-xs text-slate-500"></div>
+        <div id="yield-result-meta" class="text-xs text-slate-600"></div>
+        <p class="text-[11px] text-slate-400 pt-1">t/ha = mean nuts/tree × trees/ha × NIS grams ÷ 1,000,000. The range is the mean ± 2 standard errors.</p>
+      </div>
+
+      <div class="card-surface p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1B4332] bg-[#D8F3DC] px-2.5 py-1 rounded-full">
+            <i data-lucide="sprout" class="w-3.5 h-3.5"></i>
+            <span id="yield-point-label">Sample Tree #1</span>
+          </span>
+          <button id="yield-edit-block-btn" type="button" class="tap-btn text-[#1B4332] hover:underline font-semibold text-xs px-1.5 py-1">Edit Block</button>
+        </div>
+        <p class="text-xs text-slate-600">Count nuts still on the tree, before harvest. Use the whole tree, or a marked section of the canopy. Nuts on the ground stay in Assess drop.</p>
+
+        <div>
+          <div class="text-xs font-semibold text-slate-600 mb-1.5">Canopy section counted</div>
+          <div id="yield-preset-group" class="grid grid-cols-2 gap-2">
+            <button type="button" data-preset="1" class="yield-preset tap-btn py-3 px-2 rounded-xl border text-sm font-bold">Whole tree<span class="block text-[11px] font-semibold">×1</span></button>
+            <button type="button" data-preset="1/2" class="yield-preset tap-btn py-3 px-2 rounded-xl border text-sm font-bold">Half<span class="block text-[11px] font-semibold">×2</span></button>
+            <button type="button" data-preset="1/3" class="yield-preset tap-btn py-3 px-2 rounded-xl border text-sm font-bold">One third<span class="block text-[11px] font-semibold">×3</span></button>
+            <button type="button" data-preset="1/4" class="yield-preset tap-btn py-3 px-2 rounded-xl border text-sm font-bold">One quarter<span class="block text-[11px] font-semibold">×4</span></button>
+          </div>
+          <button type="button" data-preset="custom" id="yield-preset-custom" class="yield-preset tap-btn mt-2 w-full py-2.5 rounded-xl border text-sm font-semibold">Custom fraction</button>
+          <div id="yield-custom-row" class="hidden mt-2">
+            <label for="yield-fraction-input" class="block text-xs font-semibold text-slate-600 mb-1">Fraction of canopy counted</label>
+            <input id="yield-fraction-input" type="text" inputmode="decimal" autocomplete="off" placeholder="1/4 or 0.25" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+          </div>
+          <p id="yield-error" class="hidden mt-2 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5" role="alert"></p>
+        </div>
+
+        <div class="bg-[#F8F7F4] border border-[#E5E2D9] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Nuts in this section</div>
+              <div class="flex items-center gap-2 mt-1">
+                <input id="yield-count-input" type="number" min="0" step="1" value="0" inputmode="numeric" aria-label="Nuts counted on this tree" class="w-28 sm:w-32 text-4xl sm:text-5xl font-extrabold text-[#1B4332] bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-center focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+                <span class="text-sm font-medium text-slate-500">nuts</span>
+              </div>
+            </div>
+            <button id="btn-yield-zero" type="button" class="tap-btn px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-600 text-xs font-semibold">Zero</button>
+          </div>
+          <div id="yield-equivalent" class="text-sm font-bold text-[#1B4332]">0 counted ×1 = 0 nuts/tree</div>
+          <button id="btn-yield-plus-1" type="button" class="tap-btn w-full py-5 sm:py-6 rounded-2xl bg-[#1B4332] hover:bg-[#23533E] text-white font-extrabold text-2xl sm:text-3xl shadow-md flex items-center justify-center gap-2">
+            <i data-lucide="plus-circle" class="w-7 h-7"></i>
+            <span>+1 Nut</span>
+          </button>
+          <div class="grid grid-cols-4 gap-2">
+            <button id="btn-yield-minus-1" type="button" class="tap-btn py-3 rounded-xl bg-white border border-slate-300 font-bold text-base">−1</button>
+            <button id="btn-yield-plus-5" type="button" class="tap-btn py-3 rounded-xl bg-[#D8F3DC] text-[#1B4332] font-bold text-base">+5</button>
+            <button id="btn-yield-plus-10" type="button" class="tap-btn py-3 rounded-xl bg-[#D8F3DC] text-[#1B4332] font-bold text-base">+10</button>
+            <button id="btn-yield-plus-50" type="button" class="tap-btn py-3 rounded-xl bg-[#D8F3DC] text-[#1B4332] font-bold text-base">+50</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="yield-note-input" class="block text-xs font-semibold text-slate-600 mb-1.5">Note (optional)</label>
+          <input id="yield-note-input" type="text" placeholder="Optional note (e.g. Row 4, north side)" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+        </div>
+
+        <button id="btn-log-yield" type="button" class="tap-btn w-full py-3.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white font-bold text-base shadow-sm">Log Sample Tree</button>
+      </div>
+
+      <div class="card-surface overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold text-slate-800">Sample trees</h2>
+            <span id="yield-trees-badge" class="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0</span>
+          </div>
+          <button id="btn-clear-yield" type="button" class="tap-btn text-xs font-semibold text-red-600">Clear All</button>
+        </div>
+        <div id="yield-trees-list" class="divide-y divide-slate-100"></div>
+      </div>
+
+      <div id="yield-total-crop" class="hidden"></div>
     </section>
 
     <!-- ==================== TAB 2: BLOCKS & SETUP ==================== -->
@@ -310,6 +412,7 @@
             <div id="rollup-tonnes" class="text-xl font-extrabold text-[#FDE68A] mt-0.5">0.00 t</div>
           </div>
         </div>
+        <div id="rollup-yield" class="hidden mt-3 text-sm font-semibold text-[#D8F3DC]"></div>
       </div>
 
       <!-- Block Cards List -->
@@ -319,7 +422,7 @@
 
     <!-- ==================== TAB 3: WORKING OUT (MATH) ==================== -->
     <section id="view-math" class="hidden space-y-4">
-      <div class="card-surface p-4 sm:p-5 space-y-4">
+      <div id="math-drop-card" class="card-surface p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
             <h2 class="text-base font-bold text-slate-900">Step-by-Step Yield Loss Working Out</h2>
@@ -334,12 +437,20 @@
         </div>
       </div>
 
+      <div id="math-yield-card" class="hidden card-surface p-4 sm:p-5 space-y-4">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-base font-bold text-slate-900">On-tree yield working out</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Before harvest. Same trees/ha and NIS weight as drop. <span id="yield-math-block-name" class="font-semibold text-[#1B4332]"></span></p>
+        </div>
+        <div id="yield-steps-container" class="space-y-3"></div>
+      </div>
+
       <!-- What-If Nut Weight Sensitivity -->
       <div class="card-surface p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-sm font-bold text-slate-900">Nut Weight Sensitivity Check</h3>
-            <p class="text-xs text-slate-500">Test how average NIS nut weight affects total tonnes lost for this block</p>
+            <p id="whatif-blurb" class="text-xs text-slate-500">Test how average NIS nut weight affects total tonnes lost for this block</p>
           </div>
           <button id="btn-apply-whatif" type="button" class="tap-btn text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#1B4332] text-white hover:bg-[#23533E]">
             Apply Weight to Block
@@ -358,7 +469,7 @@
             <span>6.0 g (mid)</span>
             <span>8.5 g (large)</span>
           </div>
-          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200">
+          <div id="whatif-drop-results" class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200">
             <div>
               <div class="text-[11px] text-slate-500">Simulated Loss / ha</div>
               <div id="whatif-loss-ha" class="text-lg font-bold text-slate-900">0 kg/ha</div>
@@ -368,12 +479,24 @@
               <div id="whatif-loss-tonnes" class="text-lg font-extrabold text-[#B45309]">0.00 tonnes</div>
             </div>
           </div>
+          <div id="whatif-yield-results" class="hidden grid grid-cols-2 gap-2 pt-2 border-t border-slate-200">
+            <div>
+              <div class="text-[11px] text-slate-500">Simulated on-tree</div>
+              <div id="whatif-yield-tha" class="text-lg font-bold text-slate-900">—</div>
+            </div>
+            <div>
+              <div class="text-[11px] text-slate-500">Simulated block yield</div>
+              <div id="whatif-yield-tonnes" class="text-lg font-extrabold text-[#1B4332]">—</div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- ==================== TAB 4: SUMMARY & EXPORT ==================== -->
     <section id="view-summary" class="hidden space-y-4">
+      <div id="summary-total-crop" class="hidden space-y-3"></div>
+      <div id="summary-drop" class="space-y-4">
       <!-- Chart Card -->
       <div class="card-surface p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -416,6 +539,38 @@
           </table>
         </div>
       </div>
+      </div>
+
+      <div id="summary-yield" class="hidden space-y-4">
+        <div id="summary-yield-result"></div>
+        <div class="card-surface overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100">
+            <h2 class="text-sm font-bold text-slate-900">On-tree yield by block</h2>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-[#F8F7F4] text-slate-600 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2.5">Block</th>
+                  <th class="px-3 py-2.5 text-right">n</th>
+                  <th class="px-3 py-2.5 text-right">Nuts/tree</th>
+                  <th class="px-3 py-2.5 text-right">t/ha</th>
+                  <th class="px-3 py-2.5 text-right">Range</th>
+                  <th class="px-3 py-2.5 text-right">Block t</th>
+                </tr>
+              </thead>
+              <tbody id="yield-summary-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card-surface p-4 sm:p-5 space-y-3">
+          <h2 class="text-sm font-bold text-slate-900">Nuts per sample tree</h2>
+          <p id="yield-chart-subtitle" class="text-xs text-slate-500">Whole-tree equivalents for the active block</p>
+          <div class="relative h-64 w-full">
+            <canvas id="yield-chart"></canvas>
+          </div>
+        </div>
+      </div>
 
       <!-- Export & Field Report Actions -->
       <div class="card-surface p-4 sm:p-5 space-y-3">
@@ -446,7 +601,7 @@
   </main>
 
   <!-- ==================== BLOCK CREATE / EDIT MODAL ==================== -->
-  <div id="block-modal" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center bg-black/50 p-3 overflow-y-auto overscroll-contain" style="-webkit-overflow-scrolling:touch;touch-action:pan-y">
+  <div id="block-modal" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center bg-black/50 p-3 overflow-y-auto overscroll-contain" style="-webkit-overflow-scrolling:touch;touch-action:pan-y;scroll-padding-bottom:6rem">
     <div class="bg-white rounded-2xl max-w-md w-full my-2 shadow-xl border border-slate-200">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 id="block-modal-title" class="text-base font-bold text-slate-900">Add Orchard Block</h3>
@@ -552,7 +707,7 @@
           </select>
         </div>
 
-        <div class="sticky bottom-0 -mx-5 px-5 py-3 bg-white flex items-center justify-end gap-2 border-t border-slate-100" style="padding-bottom:max(0.75rem,env(safe-area-inset-bottom))">
+        <div class="sticky bottom-0 -mx-5 px-5 py-3 bg-white flex items-center justify-end gap-2 border-t border-slate-100" style="padding-bottom:max(1rem,calc(env(safe-area-inset-bottom) + 0.5rem))">
           <button id="block-modal-cancel" type="button" class="tap-btn px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">
             Cancel
           </button>
@@ -565,7 +720,7 @@
   </div>
 
   <!-- ==================== CONFIRMATION MODAL ==================== -->
-  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+  <div id="confirm-modal" class="fixed inset-0 z-[60] hidden items-start sm:items-center justify-center bg-black/50 p-4 overflow-y-auto overscroll-contain" style="-webkit-overflow-scrolling:touch;touch-action:pan-y">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-4">
       <h3 id="confirm-title" class="text-base font-bold text-slate-900">Confirm Action</h3>
       <p id="confirm-message" class="text-sm text-slate-600"></p>
@@ -584,44 +739,42 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import {
+      STORAGE_KEY,
+      CANOPY_PRESETS,
+      CULTIVAR_DEFAULTS,
+      METHOD_LABELS,
+      METHOD_SHORT,
+      computeSpacingStats,
+      computeBlockMetrics,
+      computeYieldMetrics,
+      combineCrop,
+      equivalentNuts,
+      formatMultiplier,
+      parseCanopyFraction,
+      migrateBlock,
+      loadStoredState,
+      buildCsv,
+      buildFieldReport
+    } from './model.js';
+
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'macadamia_field_tracker_v2';
-
-      // Cultivar default NIS weights (g) — editable baselines for rapid field estimates
-      const CULTIVAR_DEFAULTS = {
-        'A203': 5.0,
-        '741': 6.0,
-        'Daddow': 4.75,
-        'MCT1': 5.5,
-        '816': 5.2,
-        'A4': 6.3,
-        '344': 5.5,
-        '842': 5.5,
-        'Custom': 5.5
-      };
-
-      const METHOD_LABELS = {
-        under_canopy: 'Under-Canopy Quadrat',
-        per_tree: 'Per-Tree Count',
-        whole_floor: 'Whole-Floor Quadrat'
-      };
-
-      const METHOD_SHORT = {
-        under_canopy: 'Under-Canopy',
-        per_tree: 'Per-Tree',
-        whole_floor: 'Whole-Floor'
-      };
-
       function createDefaultState() {
         return {
+          schemaVersion: 3,
+          assessMode: null,
           activeTab: 'count',
           activeBlockId: 'blk-a203-example',
           currentCount: 0,
           currentSide: 'Both',
           currentGps: null,
+          yieldCount: 0,
+          yieldPreset: '1',
+          yieldFraction: 1,
+          yieldMultiplier: 1,
           blocks: [
             {
               id: 'blk-a203-example',
@@ -637,6 +790,7 @@
               targetSpots: 15,
               pricePerKg: 0,
               samplingMode: 'Both',
+              yieldTrees: [],
               samples: [
                 { id: 's1', count: 9, side: 'Both', note: 'Row 1, Tree 4', time: '08:12' },
                 { id: 's2', count: 12, side: 'Both', note: 'Row 1, Tree 14', time: '08:16' },
@@ -669,6 +823,7 @@
               targetSpots: 15,
               pricePerKg: 0,
               samplingMode: 'Alternate',
+              yieldTrees: [],
               samples: []
             },
             {
@@ -685,30 +840,16 @@
               targetSpots: 15,
               pricePerKg: 0,
               samplingMode: 'Alternate',
+              yieldTrees: [],
               samples: []
             }
           ]
         };
       }
 
-      function normalizeBlock(b) {
-        return {
-          calcMethod: 'under_canopy',
-          rowSpacingM: 8.0,
-          treeSpacingM: 4.0,
-          canopyWidthM: 4.0,
-          quadratM2: 1.0,
-          nutWeightG: 5.0,
-          targetSpots: 15,
-          pricePerKg: 0,
-          samplingMode: 'Both',
-          samples: [],
-          ...b
-        };
-      }
-
       let state = loadState();
       let samplesChart = null;
+      let yieldChart = null;
       let pendingConfirmCallback = null;
       let toastTimer = null;
 
@@ -716,11 +857,8 @@
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed.blocks) && parsed.blocks.length > 0) {
-              parsed.blocks = parsed.blocks.map(normalizeBlock);
-              return parsed;
-            }
+            const loaded = loadStoredState(JSON.parse(raw));
+            if (loaded) return loaded;
           }
         } catch (e) {
           // Storage unavailable in sandboxed iframe; fall back to in-memory state
@@ -745,126 +883,6 @@
         return blk;
       }
 
-      function computeSpacingStats(rowM, treeM, canopyW) {
-        const r = Math.max(0.5, Number(rowM) || 8.0);
-        const t = Math.max(0.5, Number(treeM) || 4.0);
-        const c = Math.min(r, Math.max(0.5, Number(canopyW) || 4.0));
-        const treesPerHa = 10000 / (r * t);
-        const canopyAreaPerTreeM2 = c * t;
-        const canopyCoverRatio = c / r; // 0..1
-        const effectiveCanopyM2PerHa = canopyAreaPerTreeM2 * treesPerHa; // equals 10000 * (c/r)
-        return {
-          rowM: r,
-          treeM: t,
-          canopyW: c,
-          treesPerHa,
-          canopyAreaPerTreeM2,
-          canopyCoverRatio,
-          canopyCoverPct: canopyCoverRatio * 100,
-          effectiveCanopyM2PerHa
-        };
-      }
-
-      function computeBlockMetrics(block, overrideWeightG) {
-        const method = block.calcMethod || 'under_canopy';
-        const sampleCount = block.samples.length;
-        const rawTotalNuts = block.samples.reduce((sum, s) => sum + (Number(s.count) || 0), 0);
-        const quadratM2 = Math.max(0.01, Number(block.quadratM2) || 1.0);
-        const areaHa = Math.max(0.01, Number(block.areaHa) || 1.0);
-        const nutWeightG = overrideWeightG !== undefined ? overrideWeightG : Math.max(0.1, Number(block.nutWeightG) || 5.0);
-        const pricePerKg = Math.max(0, Number(block.pricePerKg) || 0);
-        const sp = computeSpacingStats(block.rowSpacingM, block.treeSpacingM, block.canopyWidthM);
-
-        let totalSampledM2 = sampleCount * quadratM2;
-        let nutsPerM2 = 0;
-        let massPerM2G = 0;
-        let avgNutsPerTree = 0;
-        let lossPerTreeKg = 0;
-        let lossPerHaKg = 0;
-        let singleSideDoubledCount = 0;
-
-        if (method === 'per_tree') {
-          const effectivePerTreeCounts = block.samples.map(s => {
-            const c = Number(s.count) || 0;
-            if (s.side === 'Left' || s.side === 'Right') {
-              singleSideDoubledCount++;
-              return c * 2;
-            }
-            return c;
-          });
-          const sumTreeNuts = effectivePerTreeCounts.reduce((a, b) => a + b, 0);
-          avgNutsPerTree = sampleCount > 0 ? sumTreeNuts / sampleCount : 0;
-          lossPerTreeKg = (avgNutsPerTree * nutWeightG) / 1000;
-          lossPerHaKg = lossPerTreeKg * sp.treesPerHa;
-        } else if (method === 'under_canopy') {
-          nutsPerM2 = totalSampledM2 > 0 ? rawTotalNuts / totalSampledM2 : 0;
-          massPerM2G = nutsPerM2 * nutWeightG;
-          avgNutsPerTree = nutsPerM2 * sp.canopyAreaPerTreeM2;
-          lossPerTreeKg = (avgNutsPerTree * nutWeightG) / 1000;
-          lossPerHaKg = (massPerM2G * sp.effectiveCanopyM2PerHa) / 1000;
-        } else {
-          // whole_floor
-          nutsPerM2 = totalSampledM2 > 0 ? rawTotalNuts / totalSampledM2 : 0;
-          massPerM2G = nutsPerM2 * nutWeightG;
-          lossPerHaKg = (massPerM2G * 10000) / 1000;
-        }
-
-        const totalLossKg = lossPerHaKg * areaHa;
-        const totalLossTonnes = totalLossKg / 1000;
-        const estValueAud = totalLossKg * pricePerKg;
-
-        const counts = block.samples.map(s => Number(s.count) || 0);
-        const minCount = counts.length ? Math.min(...counts) : 0;
-        const maxCount = counts.length ? Math.max(...counts) : 0;
-        const meanCount = counts.length ? rawTotalNuts / counts.length : 0;
-        let medianCount = 0;
-        if (counts.length) {
-          const sorted = [...counts].sort((a, b) => a - b);
-          const mid = Math.floor(sorted.length / 2);
-          medianCount = sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-        }
-        let stdDev = 0;
-        if (counts.length > 1) {
-          const variance = counts.reduce((acc, val) => acc + Math.pow(val - meanCount, 2), 0) / (counts.length - 1);
-          stdDev = Math.sqrt(variance);
-        }
-
-        const leftSamples = block.samples.filter(s => s.side === 'Left');
-        const rightSamples = block.samples.filter(s => s.side === 'Right');
-        const leftAvg = leftSamples.length ? leftSamples.reduce((a, b) => a + b.count, 0) / leftSamples.length : null;
-        const rightAvg = rightSamples.length ? rightSamples.reduce((a, b) => a + b.count, 0) / rightSamples.length : null;
-
-        return {
-          method,
-          sampleCount,
-          totalNuts: rawTotalNuts,
-          quadratM2,
-          areaHa,
-          nutWeightG,
-          pricePerKg,
-          spacing: sp,
-          totalSampledM2,
-          nutsPerM2,
-          massPerM2G,
-          avgNutsPerTree,
-          lossPerTreeKg,
-          singleSideDoubledCount,
-          lossPerHaKg,
-          totalLossKg,
-          totalLossTonnes,
-          estValueAud,
-          minCount,
-          maxCount,
-          meanCount,
-          medianCount,
-          stdDev,
-          leftCount: leftSamples.length,
-          rightCount: rightSamples.length,
-          leftAvg,
-          rightAvg
-        };
-      }
-
       function formatQuadrat(q) {
         const val = Number(q) || 1.0;
         return Math.round(val * 100) % 10 !== 0 ? formatNum(val, 2) : formatNum(val, 1);
@@ -876,6 +894,14 @@
           minimumFractionDigits: decimals,
           maximumFractionDigits: decimals
         });
+      }
+
+      function formatT(n) {
+        if (n == null || !Number.isFinite(Number(n))) return '—';
+        const value = Number(n);
+        const abs = Math.abs(value);
+        const digits = abs > 0 && abs < 1 ? 3 : 2;
+        return formatNum(value, digits);
       }
 
       function showToast(msg) {
@@ -932,9 +958,9 @@
         ).join('');
 
         const meta = document.getElementById('header-block-meta');
-        const spacingChip = active.calcMethod === 'whole_floor'
-          ? ''
-          : `<span>•</span><span>${formatNum(sp.treesPerHa, 0)} trees/ha</span>`;
+        const spacingChip = (state.assessMode === 'yield' || active.calcMethod !== 'whole_floor')
+          ? `<span>•</span><span>${formatNum(sp.treesPerHa, state.assessMode === 'yield' ? 1 : 0)} trees/ha</span>`
+          : '';
 
         meta.innerHTML = `
           <span class="bg-white/10 px-2 py-0.5 rounded">${escapeHtml(active.cultivar)}</span>
@@ -947,17 +973,45 @@
       }
 
       function renderTabs() {
+        const choosing = state.assessMode !== 'drop' && state.assessMode !== 'yield';
+        const yieldMode = state.assessMode === 'yield';
+        document.getElementById('view-start').classList.toggle('hidden', !choosing);
+        document.getElementById('mode-nav').classList.toggle('hidden', choosing);
+        document.getElementById('btn-change-mode').classList.toggle('hidden', choosing);
+        const subtitle = document.getElementById('header-subtitle');
+        subtitle.textContent = choosing
+          ? 'Choose drop or on-tree yield'
+          : yieldMode
+            ? 'On-tree yield before harvest'
+            : 'In-Field Nut Drop & Yield Loss';
+        const countLabel = document.querySelector('#mode-nav [data-tab="count"] span');
+        if (countLabel) countLabel.textContent = yieldMode ? 'Trees' : 'Count';
+
         document.querySelectorAll('.tab-btn').forEach(btn => {
-          const isCurrent = btn.dataset.tab === state.activeTab;
+          const isCurrent = !choosing && btn.dataset.tab === state.activeTab;
           btn.classList.toggle('tab-active', isCurrent);
           btn.classList.toggle('tab-inactive', !isCurrent);
           btn.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
         });
 
-        ['count', 'blocks', 'math', 'summary'].forEach(tab => {
-          const el = document.getElementById('view-' + tab);
-          if (el) el.classList.toggle('hidden', state.activeTab !== tab);
-        });
+        const show = (id, on) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', !on);
+        };
+        if (choosing) {
+          ['view-count', 'view-yield', 'view-blocks', 'view-math', 'view-summary'].forEach(id => show(id, false));
+          return;
+        }
+        const tab = state.activeTab || 'count';
+        show('view-count', tab === 'count' && !yieldMode);
+        show('view-yield', tab === 'count' && yieldMode);
+        show('view-blocks', tab === 'blocks');
+        show('view-math', tab === 'math');
+        show('view-summary', tab === 'summary');
+        show('math-drop-card', !yieldMode);
+        show('math-yield-card', yieldMode);
+        show('summary-drop', !yieldMode);
+        show('summary-yield', yieldMode);
       }
 
       function renderCountView() {
@@ -1101,10 +1155,29 @@
         document.getElementById('rollup-samples').textContent = formatNum(totalSamples);
         document.getElementById('rollup-kg').textContent = `${formatNum(totalKg, 0)} kg`;
         document.getElementById('rollup-tonnes').textContent = `${formatNum(totalKg / 1000, 2)} t`;
+        let yieldTonnes = 0;
+        let yieldBlocks = 0;
+        state.blocks.forEach(b => {
+          const y = computeYieldMetrics(b);
+          if (y.n > 0 && y.blockTonnes != null) {
+            yieldTonnes += y.blockTonnes;
+            yieldBlocks += 1;
+          }
+        });
+        const rollupYield = document.getElementById('rollup-yield');
+        if (yieldBlocks) {
+          rollupYield.classList.remove('hidden');
+          rollupYield.textContent = `On-tree yield ${formatT(yieldTonnes)} t from ${yieldBlocks} block${yieldBlocks === 1 ? '' : 's'} with a count`;
+        } else {
+          rollupYield.classList.add('hidden');
+          rollupYield.textContent = '';
+        }
 
         const container = document.getElementById('blocks-list-container');
         container.innerHTML = state.blocks.map(b => {
           const m = computeBlockMetrics(b);
+          const yld = computeYieldMetrics(b);
+          const crop = combineCrop(m, yld);
           const isActive = b.id === state.activeBlockId;
           const sp = m.spacing;
           const spacingSummary = m.method === 'whole_floor'
@@ -1146,6 +1219,8 @@
                       ? `${formatNum(m.avgNutsPerTree, 1)}/tree`
                       : `${formatNum(m.nutsPerM2, 1)}/m²`
                   })
+                  ${yld.n > 0 ? `<div class="mt-1 text-xs font-semibold text-[#1B4332]">On-tree ${formatT(yld.tPerHa)} t/ha${yld.tPerHaLow != null ? ` (${formatT(yld.tPerHaLow)}–${formatT(yld.tPerHaHigh)})` : ''} · n=${yld.n}</div>` : ''}
+                  ${crop && crop.dropPct != null ? `<div class="text-xs text-slate-600">Total crop ${formatT(crop.totalTonnes)} t · drop is ${formatNum(crop.dropPct, 1)}% of total</div>` : ''}
                 </div>
                 <div class="flex items-center gap-1.5">
                   ${!isActive ? `<button type="button" data-select-block="${escapeHtml(b.id)}" class="select-block-btn tap-btn px-3 py-1.5 rounded-lg bg-[#1B4332] text-white text-xs font-semibold">Open</button>` : ''}
@@ -1159,6 +1234,11 @@
       }
 
       function renderMathView() {
+        if (state.assessMode === 'yield') {
+          renderYieldMath();
+          syncNutWeightSlider();
+          return;
+        }
         const block = getActiveBlock();
         const m = computeBlockMetrics(block);
         const sp = m.spacing;
@@ -1314,9 +1394,19 @@
           `).join('');
         }
 
-        // Sync What-If slider to active block's nut weight
+        syncNutWeightSlider();
+      }
+
+      function syncNutWeightSlider() {
+        const block = getActiveBlock();
+        const yieldMode = state.assessMode === 'yield';
         const slider = document.getElementById('whatif-weight-slider');
         slider.value = Math.min(8.5, Math.max(3.5, block.nutWeightG));
+        document.getElementById('whatif-blurb').textContent = yieldMode
+          ? 'Shared with drop. See how average NIS nut weight changes on-tree tonnes for this block.'
+          : 'Test how average NIS nut weight affects total tonnes lost for this block';
+        document.getElementById('whatif-drop-results').classList.toggle('hidden', yieldMode);
+        document.getElementById('whatif-yield-results').classList.toggle('hidden', !yieldMode);
         updateWhatIfDisplay();
       }
 
@@ -1327,9 +1417,17 @@
         const sim = computeBlockMetrics(block, w);
         document.getElementById('whatif-loss-ha').textContent = `${formatNum(sim.lossPerHaKg, 0)} kg/ha`;
         document.getElementById('whatif-loss-tonnes').textContent = `${formatNum(sim.totalLossTonnes, 2)} tonnes`;
+        const y = computeYieldMetrics(block, w);
+        document.getElementById('whatif-yield-tha').textContent = y.tPerHa == null ? '—' : `${formatT(y.tPerHa)} t/ha`;
+        document.getElementById('whatif-yield-tonnes').textContent = y.blockTonnes == null ? '—' : `${formatT(y.blockTonnes)} tonnes`;
       }
 
       function renderSummaryView() {
+        renderTotalCropPanels();
+        if (state.assessMode === 'yield') {
+          renderYieldSummary();
+          return;
+        }
         const block = getActiveBlock();
         const m = computeBlockMetrics(block);
 
@@ -1457,14 +1555,363 @@
       function renderAll() {
         renderHeader();
         renderTabs();
-        if (state.activeTab === 'count') renderCountView();
-        if (state.activeTab === 'blocks') renderBlocksView();
-        if (state.activeTab === 'math') renderMathView();
-        if (state.activeTab === 'summary') renderSummaryView();
+        const choosing = state.assessMode !== 'drop' && state.assessMode !== 'yield';
+        if (!choosing) {
+          if (state.activeTab === 'count') {
+            if (state.assessMode === 'yield') renderYieldView();
+            else renderCountView();
+          }
+          if (state.activeTab === 'blocks') renderBlocksView();
+          if (state.activeTab === 'math') renderMathView();
+          if (state.activeTab === 'summary') renderSummaryView();
+        }
         if (typeof lucide !== 'undefined') {
           lucide.createIcons();
         }
       }
+
+      function yieldScale() {
+        if (!(state.yieldMultiplier > 0) || !(state.yieldFraction > 0)) return null;
+        return { fraction: state.yieldFraction, multiplier: state.yieldMultiplier };
+      }
+
+      function setYieldError(message) {
+        const el = document.getElementById('yield-error');
+        if (!message) {
+          el.classList.add('hidden');
+          el.textContent = '';
+          return;
+        }
+        el.textContent = message;
+        el.classList.remove('hidden');
+      }
+
+      function paintYieldEquivalent() {
+        const count = Math.max(0, parseInt(document.getElementById('yield-count-input').value, 10) || 0);
+        const el = document.getElementById('yield-equivalent');
+        const scale = yieldScale();
+        if (!scale) {
+          el.textContent = 'Enter the fraction of the canopy you counted.';
+          return;
+        }
+        const nuts = count * scale.multiplier;
+        const shown = Number.isInteger(nuts) ? formatNum(nuts, 0) : formatNum(nuts, 1);
+        el.textContent = `${formatNum(count, 0)} counted ${formatMultiplier(scale.multiplier)} = ${shown} nuts/tree`;
+      }
+
+      function paintYieldPreset() {
+        const custom = state.yieldPreset === 'custom';
+        document.querySelectorAll('.yield-preset').forEach(btn => {
+          const selected = btn.dataset.preset === state.yieldPreset;
+          btn.classList.toggle('border-[#1B4332]', selected);
+          btn.classList.toggle('bg-[#1B4332]', selected);
+          btn.classList.toggle('text-white', selected);
+          btn.classList.toggle('border-slate-300', !selected);
+          btn.classList.toggle('bg-white', !selected);
+          btn.classList.toggle('text-slate-700', !selected);
+        });
+        document.getElementById('yield-custom-row').classList.toggle('hidden', !custom);
+        const input = document.getElementById('yield-fraction-input');
+        if (custom && document.activeElement !== input && state.yieldFraction > 0) {
+          const matched = CANOPY_PRESETS.find(item => Math.abs(item.fraction - state.yieldFraction) < 1e-8 && item.multiplier === state.yieldMultiplier);
+          input.value = matched ? matched.id : String(Math.round(state.yieldFraction * 1000) / 1000);
+        }
+        paintYieldEquivalent();
+      }
+
+      function selectYieldPreset(id) {
+        if (id === 'custom') {
+          state.yieldPreset = 'custom';
+          const parsed = parseCanopyFraction(document.getElementById('yield-fraction-input').value);
+          if (parsed) {
+            state.yieldFraction = parsed.fraction;
+            state.yieldMultiplier = parsed.multiplier;
+            setYieldError('');
+          } else {
+            state.yieldFraction = null;
+            state.yieldMultiplier = null;
+          }
+        } else {
+          const preset = CANOPY_PRESETS.find(item => item.id === id);
+          if (!preset) return;
+          state.yieldPreset = id;
+          state.yieldFraction = preset.fraction;
+          state.yieldMultiplier = preset.multiplier;
+          setYieldError('');
+        }
+        saveState();
+        paintYieldPreset();
+      }
+
+      function fillYieldResult(block) {
+        const y = computeYieldMetrics(block);
+        const tha = document.getElementById('yield-result-tha');
+        const range = document.getElementById('yield-result-range');
+        const stats = document.getElementById('yield-result-stats');
+        const meta = document.getElementById('yield-result-meta');
+        if (y.n === 0) {
+          tha.textContent = '—';
+          range.textContent = 'Log sample trees to estimate yield';
+          stats.textContent = '';
+          meta.textContent = `${formatNum(y.treesPerHa, 1)} trees/ha from ${y.spacing.rowM} × ${y.spacing.treeM} m · ${formatNum(y.nutWeightG, 2)} g NIS`;
+          return;
+        }
+        tha.textContent = `${formatT(y.tPerHa)} t/ha`;
+        range.textContent = y.tPerHaLow == null
+          ? 'n=1, range needs another tree'
+          : `Range ${formatT(y.tPerHaLow)}–${formatT(y.tPerHaHigh)} t/ha`;
+        stats.textContent = y.se == null
+          ? `n=${y.n} · mean ${formatNum(y.meanNutsPerTree, 1)} nuts/tree`
+          : `mean ${formatNum(y.meanNutsPerTree, 1)} nuts/tree · SD ${formatNum(y.sd, 1)} · SE ${formatNum(y.se, 1)} · n=${y.n}`;
+        const blockT = y.blockTonnes == null ? 'block area not set' : `${formatT(y.blockTonnes)} t on ${formatNum(y.areaHa, 1)} ha`;
+        meta.textContent = `${formatT(y.kgPerTree)} kg/tree · ${formatNum(y.treesPerHa, 1)} trees/ha · ${formatNum(y.nutWeightG, 2)} g NIS · ${blockT}`;
+      }
+
+      function totalCropMarkup(block) {
+        const crop = combineCrop(computeBlockMetrics(block), computeYieldMetrics(block));
+        if (!crop) return '';
+        const pct = crop.dropPct == null ? null : `${formatNum(crop.dropPct, 1)}%`;
+        const tonnes = value => value == null ? '—' : `${formatT(value)} t`;
+        const share = pct
+          ? `<div class="text-4xl font-extrabold text-[#92400E]">${pct}</div>
+             <div class="text-sm font-semibold text-slate-800">Drop is ${pct} of total crop</div>`
+          : '<div class="text-sm font-semibold text-slate-800">Both counts are zero, so the drop share is not defined.</div>';
+        return `
+          <div class="card-surface p-4 space-y-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Total crop · ${escapeHtml(block.name)}</h2>
+              <p class="text-xs text-slate-500">On-tree yield plus nuts already on the ground.</p>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-[#D8F3DC] rounded-xl p-2.5">
+                <div class="text-[11px] font-semibold text-[#1B4332]">On-tree</div>
+                <div class="text-lg font-extrabold text-[#1B4332]">${tonnes(crop.yieldTonnes)}</div>
+                <div class="text-[11px] text-[#1B4332]">${formatT(crop.yieldTHa)} t/ha</div>
+              </div>
+              <div class="bg-[#FFFBEB] rounded-xl p-2.5">
+                <div class="text-[11px] font-semibold text-[#92400E]">Dropped</div>
+                <div class="text-lg font-extrabold text-[#92400E]">${tonnes(crop.dropTonnes)}</div>
+                <div class="text-[11px] text-[#92400E]">${formatT(crop.dropTHa)} t/ha</div>
+              </div>
+              <div class="bg-[#1B4332] rounded-xl p-2.5">
+                <div class="text-[11px] font-semibold text-[#B7E4C7]">Total</div>
+                <div class="text-lg font-extrabold text-white">${tonnes(crop.totalTonnes)}</div>
+                <div class="text-[11px] text-[#D8F3DC]">${formatT(crop.totalTHa)} t/ha</div>
+              </div>
+            </div>
+            <div class="text-center pt-1">
+              ${share}
+              <div class="text-xs text-slate-500 mt-1">${crop.nYield} yield trees · ${crop.nDrop} drop samples</div>
+            </div>
+          </div>`;
+      }
+
+      function renderTotalCropPanels() {
+        const summary = document.getElementById('summary-total-crop');
+        const cards = state.blocks.map(totalCropMarkup).filter(Boolean);
+        if (!cards.length) {
+          summary.classList.add('hidden');
+          summary.innerHTML = '';
+        } else {
+          summary.classList.remove('hidden');
+          summary.innerHTML = cards.join('');
+        }
+      }
+
+      function renderYieldView() {
+        const block = getActiveBlock();
+        if (!Array.isArray(block.yieldTrees)) block.yieldTrees = [];
+        fillYieldResult(block);
+        document.getElementById('yield-point-label').textContent = `Sample Tree #${block.yieldTrees.length + 1}`;
+        const countInput = document.getElementById('yield-count-input');
+        if (document.activeElement !== countInput) countInput.value = state.yieldCount || 0;
+        paintYieldPreset();
+        document.getElementById('yield-trees-badge').textContent = String(block.yieldTrees.length);
+        const list = document.getElementById('yield-trees-list');
+        if (!block.yieldTrees.length) {
+          list.innerHTML = '<div class="p-6 text-center text-slate-400 text-sm">No sample trees yet. Count a whole tree, or a marked section, then log it.</div>';
+        } else {
+          const reversed = block.yieldTrees.map((tree, index) => ({ ...tree, num: index + 1 })).reverse();
+          list.innerHTML = reversed.map(tree => {
+            const nuts = equivalentNuts(tree);
+            const shown = Number.isInteger(nuts) ? formatNum(nuts, 0) : formatNum(nuts, 1);
+            return `
+              <div class="px-4 py-2.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="w-7 h-7 rounded-lg bg-[#ECEAE3] text-slate-700 text-xs font-bold flex items-center justify-center">#${tree.num}</span>
+                    <span class="text-sm font-extrabold text-slate-900">${shown} nuts/tree</span>
+                    <span class="text-[11px] font-semibold text-[#1B4332] bg-[#D8F3DC] px-1.5 py-0.5 rounded">${escapeHtml(String(tree.count))} ${formatMultiplier(Number(tree.multiplier) || 1)}</span>
+                    <span class="text-[11px] text-slate-400">${escapeHtml(tree.time || '')}</span>
+                  </div>
+                  ${tree.note ? `<div class="text-xs text-slate-500 truncate mt-0.5">${escapeHtml(tree.note)}</div>` : ''}
+                </div>
+                <button type="button" data-delete-yield="${escapeHtml(tree.id)}" class="delete-yield-btn tap-btn p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Remove sample tree">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>`;
+          }).join('');
+        }
+        const inline = document.getElementById('yield-total-crop');
+        const activeCard = totalCropMarkup(block);
+        if (!activeCard) {
+          inline.classList.add('hidden');
+          inline.innerHTML = '';
+        } else {
+          inline.classList.remove('hidden');
+          inline.innerHTML = activeCard;
+        }
+      }
+
+      function renderYieldMath() {
+        const block = getActiveBlock();
+        const y = computeYieldMetrics(block);
+        const sp = y.spacing;
+        document.getElementById('yield-math-block-name').textContent = block.name;
+        const container = document.getElementById('yield-steps-container');
+        if (y.n === 0) {
+          container.innerHTML = `
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900">
+              <strong>No sample trees in "${escapeHtml(block.name)}" yet.</strong> Count nuts still on the tree. This is before harvest, so nuts on the ground stay in Assess drop.
+            </div>`;
+          return;
+        }
+        const steps = [
+          {
+            num: 1,
+            title: 'Trees per hectare',
+            formula: '10,000 ÷ (row spacing × tree spacing)',
+            calc: `10,000 ÷ (${sp.rowM} m × ${sp.treeM} m)`,
+            result: `${formatNum(sp.treesPerHa, 1)} trees/ha`
+          },
+          {
+            num: 2,
+            title: 'Whole-tree equivalents',
+            formula: 'Nuts counted × multiplier for the canopy fraction',
+            calc: `${y.n} sample tree${y.n === 1 ? '' : 's'}`,
+            result: `mean ${formatNum(y.meanNutsPerTree, 1)}`
+          },
+          {
+            num: 3,
+            title: 'Spread of the mean',
+            formula: 'Sample SD uses n−1. SE = SD ÷ √n',
+            calc: y.se == null ? 'One tree' : `SD ${formatNum(y.sd, 1)} ÷ √${y.n}`,
+            result: y.se == null ? 'n=1' : `SE ${formatNum(y.se, 1)}`
+          },
+          {
+            num: 4,
+            title: 'Kilograms per tree',
+            formula: 'Mean nuts/tree × NIS grams ÷ 1,000',
+            calc: `(${formatNum(y.meanNutsPerTree, 1)} × ${formatNum(y.nutWeightG, 2)} g) ÷ 1,000`,
+            result: `${formatT(y.kgPerTree)} kg/tree`
+          },
+          {
+            num: 5,
+            title: 'Tonnes per hectare',
+            formula: 'kg/tree × trees/ha ÷ 1,000',
+            calc: `${formatT(y.kgPerTree)} × ${formatNum(sp.treesPerHa, 1)} ÷ 1,000`,
+            result: `${formatT(y.tPerHa)} t/ha`
+          },
+          {
+            num: 6,
+            title: 'Range (mean ± 2 SE)',
+            formula: 'The same conversion on mean − 2 SE and mean + 2 SE',
+            calc: y.tPerHaLow == null ? 'Needs at least 2 trees' : `${formatT(y.tPerHaLow)} to ${formatT(y.tPerHaHigh)}`,
+            result: y.blockTonnes == null ? `${formatT(y.tPerHa)} t/ha` : `${formatT(y.blockTonnes)} t on ${formatNum(y.areaHa, 1)} ha`,
+            highlight: true
+          }
+        ];
+        container.innerHTML = steps.map(st => `
+          <div class="rounded-xl p-3.5 border ${st.highlight ? 'bg-[#FFFBEB] border-[#FDE68A]' : 'bg-[#F8F7F4] border-[#E5E2D9]'}">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span class="w-6 h-6 rounded-full ${st.highlight ? 'bg-[#D97706] text-white' : 'bg-[#1B4332] text-white'} text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${st.num}</span>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-slate-900">${st.title}</div>
+                  <div class="text-xs text-slate-500">${st.formula}</div>
+                  <div class="mt-1.5 font-mono text-xs sm:text-sm text-slate-800 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 inline-block">${st.calc}</div>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-sm sm:text-base font-extrabold ${st.highlight ? 'text-[#92400E]' : 'text-[#1B4332]'}">${st.result}</div>
+              </div>
+            </div>
+          </div>`).join('');
+      }
+
+      function renderYieldSummary() {
+        const block = getActiveBlock();
+        const y = computeYieldMetrics(block);
+        document.getElementById('summary-yield-result').innerHTML = `
+          <div class="card-surface p-4 space-y-1">
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">On-tree yield · ${escapeHtml(block.name)}</div>
+            <div class="text-4xl font-extrabold text-[#1B4332]">${y.tPerHa == null ? '—' : `${formatT(y.tPerHa)} t/ha`}</div>
+            <div class="text-base font-bold text-slate-800">${y.n === 0 ? 'No sample trees yet' : y.tPerHaLow == null ? 'n=1, range needs another tree' : `Range ${formatT(y.tPerHaLow)}–${formatT(y.tPerHaHigh)} t/ha`}</div>
+            <div class="text-xs text-slate-500">${y.n ? `mean ${formatNum(y.meanNutsPerTree, 1)} nuts/tree${y.sd == null ? '' : ` · SD ${formatNum(y.sd, 1)} · SE ${formatNum(y.se, 1)}`} · n=${y.n}` : ''}</div>
+            <div class="text-xs text-slate-600">${formatNum(y.treesPerHa, 1)} trees/ha · ${formatNum(y.nutWeightG, 2)} g NIS${y.blockTonnes == null ? '' : ` · ${formatT(y.blockTonnes)} t on ${formatNum(y.areaHa, 1)} ha`}</div>
+          </div>`;
+        document.getElementById('yield-summary-tbody').innerHTML = state.blocks.map(b => {
+          const metrics = computeYieldMetrics(b);
+          const range = metrics.tPerHaLow == null ? '—' : `${formatT(metrics.tPerHaLow)}–${formatT(metrics.tPerHaHigh)}`;
+          return `<tr class="${b.id === block.id ? 'bg-[#F0FDF4]' : ''}">
+            <td class="px-3 py-2.5 font-semibold text-slate-900">${escapeHtml(b.name)}</td>
+            <td class="px-3 py-2.5 text-right">${metrics.n}</td>
+            <td class="px-3 py-2.5 text-right">${metrics.meanNutsPerTree == null ? '—' : formatNum(metrics.meanNutsPerTree, 1)}</td>
+            <td class="px-3 py-2.5 text-right">${metrics.tPerHa == null ? '—' : formatT(metrics.tPerHa)}</td>
+            <td class="px-3 py-2.5 text-right">${range}</td>
+            <td class="px-3 py-2.5 text-right font-extrabold text-[#1B4332]">${metrics.blockTonnes == null ? '—' : formatT(metrics.blockTonnes)}</td>
+          </tr>`;
+        }).join('');
+        document.getElementById('yield-chart-subtitle').textContent = `${block.name} — ${y.n} sample tree${y.n === 1 ? '' : 's'}`;
+        const canvas = document.getElementById('yield-chart');
+        if (yieldChart) {
+          yieldChart.destroy();
+          yieldChart = null;
+        }
+        if (typeof Chart === 'undefined') return;
+        try {
+        const labels = y.nutsPerTree.map((_, index) => `#${index + 1}`);
+        const avg = y.meanNutsPerTree == null ? [] : y.nutsPerTree.map(() => Number(y.meanNutsPerTree.toFixed(2)));
+        yieldChart = new Chart(canvas, {
+          type: 'bar',
+          data: {
+            labels: labels.length ? labels : ['No trees'],
+            datasets: [
+              {
+                type: 'bar',
+                label: 'Nuts per tree',
+                data: y.nutsPerTree.length ? y.nutsPerTree : [0],
+                backgroundColor: '#1B4332',
+                borderRadius: 6,
+                maxBarThickness: 36
+              },
+              {
+                type: 'line',
+                label: 'Mean',
+                data: avg.length ? avg : [0],
+                borderColor: '#D97706',
+                borderWidth: 2,
+                borderDash: [5, 5],
+                pointRadius: 0,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, title: { display: true, text: 'Nuts per tree', font: { size: 11 } }, grid: { color: '#EFECE6' } },
+              x: { grid: { display: false } }
+            }
+          }
+        });
+        } catch (err) {
+          yieldChart = null;
+        }
+      }
+
 
       // ==================== BLOCK MODAL ====================
 
@@ -1548,43 +1995,7 @@
       // ==================== EXPORT HELPERS ====================
 
       function exportCsv() {
-        const rows = [
-          ['Block', 'Cultivar', 'Method', 'Area_ha', 'Row_Spacing_m', 'Tree_Spacing_m', 'Trees_per_ha', 'Canopy_Width_m', 'Quadrat_m2', 'Avg_Nut_Weight_g', 'Sample_Point', 'Nuts_Counted', 'Side', 'Latitude', 'Longitude', 'GPS_Accuracy_m', 'Note', 'Time', 'Block_Loss_kg_ha', 'Block_Total_Tonnes']
-        ];
-        state.blocks.forEach(b => {
-          const m = computeBlockMetrics(b);
-          const sp = m.spacing;
-          if (b.samples.length === 0) {
-            rows.push([b.name, b.cultivar, METHOD_LABELS[m.method], b.areaHa, sp.rowM, sp.treeM, sp.treesPerHa.toFixed(1), sp.canopyW, b.quadratM2, b.nutWeightG, 0, 0, '', '', '', '', 'No samples logged', '', 0, 0]);
-          } else {
-            b.samples.forEach((s, i) => {
-              rows.push([
-                b.name,
-                b.cultivar,
-                METHOD_LABELS[m.method],
-                b.areaHa,
-                sp.rowM,
-                sp.treeM,
-                sp.treesPerHa.toFixed(1),
-                sp.canopyW,
-                b.quadratM2,
-                b.nutWeightG,
-                i + 1,
-                s.count,
-                s.side,
-                s.gps ? Number(s.gps.lat).toFixed(6) : '',
-                s.gps ? Number(s.gps.lng).toFixed(6) : '',
-                s.gps && s.gps.accuracyM ? Math.round(s.gps.accuracyM) : '',
-                s.note || '',
-                s.time || '',
-                m.lossPerHaKg.toFixed(1),
-                m.totalLossTonnes.toFixed(3)
-              ]);
-            });
-          }
-        });
-
-        const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const csv = buildCsv(state);
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1598,26 +2009,7 @@
       }
 
       function copyFieldReport() {
-        const lines = ['MACADAMIA NUT DROP FIELD REPORT', `Date: ${new Date().toLocaleDateString('en-AU')}`, ''];
-        let totalT = 0;
-        state.blocks.forEach(b => {
-          const m = computeBlockMetrics(b);
-          const sp = m.spacing;
-          totalT += m.totalLossTonnes;
-          lines.push(`${b.name} (${b.cultivar}, ${b.areaHa} ha — ${METHOD_LABELS[m.method]})`);
-          if (m.method === 'per_tree') {
-            lines.push(`  Spacing: ${sp.rowM}×${sp.treeM}m (${sp.treesPerHa.toFixed(0)} trees/ha) | Samples: ${m.sampleCount} trees | Avg: ${m.avgNutsPerTree.toFixed(1)} nuts/tree`);
-          } else if (m.method === 'under_canopy') {
-            lines.push(`  Spacing: ${sp.rowM}×${sp.treeM}m (${sp.treesPerHa.toFixed(0)} trees/ha, ${sp.canopyCoverPct.toFixed(0)}% canopy) | Samples: ${m.sampleCount} (${b.quadratM2} m²) | Avg: ${m.nutsPerM2.toFixed(1)} nuts/m²`);
-          } else {
-            lines.push(`  Samples: ${m.sampleCount} (${b.quadratM2} m² whole-floor) | Nuts: ${m.totalNuts} | Avg: ${m.nutsPerM2.toFixed(1)} nuts/m²`);
-          }
-          lines.push(`  Assumed Weight: ${b.nutWeightG} g NIS -> ${m.lossPerHaKg.toFixed(0)} kg/ha | Total: ${m.totalLossTonnes.toFixed(2)} tonnes`);
-          lines.push('');
-        });
-        lines.push(`COMBINED EST. LOSS: ${totalT.toFixed(2)} tonnes`);
-        const text = lines.join('\n');
-
+        const text = buildFieldReport(state, new Date().toLocaleDateString('en-AU'));
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).then(() => showToast('Field report copied')).catch(() => fallbackCopy(text));
         } else {
@@ -1658,6 +2050,7 @@
         const blk = getActiveBlock();
         state.currentSide = getNextSuggestedSide(blk);
         state.currentCount = 0;
+        state.yieldCount = 0;
         saveState();
         renderAll();
       });
@@ -1666,6 +2059,115 @@
       document.getElementById('header-new-block-btn').addEventListener('click', () => openBlockModal(null));
       document.getElementById('blocks-add-btn').addEventListener('click', () => openBlockModal(null));
       document.getElementById('quick-edit-block-btn').addEventListener('click', () => openBlockModal(getActiveBlock()));
+      document.getElementById('yield-edit-block-btn').addEventListener('click', () => openBlockModal(getActiveBlock()));
+      document.getElementById('btn-assess-drop').addEventListener('click', () => {
+        state.assessMode = 'drop';
+        state.activeTab = 'count';
+        saveState();
+        renderAll();
+      });
+      document.getElementById('btn-assess-yield').addEventListener('click', () => {
+        state.assessMode = 'yield';
+        state.activeTab = 'count';
+        saveState();
+        renderAll();
+      });
+      document.getElementById('btn-change-mode').addEventListener('click', () => {
+        state.assessMode = null;
+        saveState();
+        renderAll();
+      });
+
+      function adjustYield(delta) {
+        state.yieldCount = Math.max(0, (parseInt(state.yieldCount, 10) || 0) + delta);
+        document.getElementById('yield-count-input').value = state.yieldCount;
+        paintYieldEquivalent();
+      }
+      document.getElementById('btn-yield-plus-1').addEventListener('click', () => adjustYield(1));
+      document.getElementById('btn-yield-plus-5').addEventListener('click', () => adjustYield(5));
+      document.getElementById('btn-yield-plus-10').addEventListener('click', () => adjustYield(10));
+      document.getElementById('btn-yield-plus-50').addEventListener('click', () => adjustYield(50));
+      document.getElementById('btn-yield-minus-1').addEventListener('click', () => adjustYield(-1));
+      document.getElementById('btn-yield-zero').addEventListener('click', () => {
+        state.yieldCount = 0;
+        document.getElementById('yield-count-input').value = 0;
+        paintYieldEquivalent();
+      });
+      document.getElementById('yield-count-input').addEventListener('input', () => {
+        const val = parseInt(document.getElementById('yield-count-input').value, 10);
+        state.yieldCount = Number.isFinite(val) && val >= 0 ? val : 0;
+        paintYieldEquivalent();
+      });
+      document.querySelectorAll('.yield-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectYieldPreset(btn.dataset.preset);
+          if (btn.dataset.preset === 'custom') document.getElementById('yield-fraction-input').focus();
+        });
+      });
+      document.getElementById('yield-fraction-input').addEventListener('input', () => {
+        state.yieldPreset = 'custom';
+        const parsed = parseCanopyFraction(document.getElementById('yield-fraction-input').value);
+        if (parsed) {
+          state.yieldFraction = parsed.fraction;
+          state.yieldMultiplier = parsed.multiplier;
+          setYieldError('');
+        } else {
+          state.yieldFraction = null;
+          state.yieldMultiplier = null;
+          setYieldError('Enter a fraction from above 0 up to 1, such as 1/4 or 0.25.');
+        }
+        paintYieldPreset();
+      });
+      document.getElementById('btn-log-yield').addEventListener('click', () => {
+        const block = getActiveBlock();
+        if (!Array.isArray(block.yieldTrees)) block.yieldTrees = [];
+        const scale = yieldScale();
+        if (!scale) {
+          setYieldError('Enter the fraction of the canopy you counted, greater than 0 and at most 1.');
+          document.getElementById('yield-custom-row').classList.remove('hidden');
+          document.getElementById('yield-fraction-input').focus();
+          return;
+        }
+        const countVal = Math.max(0, parseInt(document.getElementById('yield-count-input').value, 10) || 0);
+        block.yieldTrees.push({
+          id: 'y-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          count: countVal,
+          fraction: scale.fraction,
+          multiplier: scale.multiplier,
+          note: document.getElementById('yield-note-input').value.trim(),
+          time: new Date().toTimeString().slice(0, 5)
+        });
+        state.yieldCount = 0;
+        document.getElementById('yield-note-input').value = '';
+        setYieldError('');
+        saveState();
+        renderAll();
+        showToast(`Logged tree #${block.yieldTrees.length} (${countVal} ${formatMultiplier(scale.multiplier)})`);
+      });
+      document.getElementById('yield-trees-list').addEventListener('click', e => {
+        const btn = e.target.closest('.delete-yield-btn');
+        if (!btn) return;
+        const block = getActiveBlock();
+        block.yieldTrees = (block.yieldTrees || []).filter(tree => tree.id !== btn.dataset.deleteYield);
+        saveState();
+        renderAll();
+        showToast('Sample tree removed');
+      });
+      document.getElementById('btn-clear-yield').addEventListener('click', () => {
+        const block = getActiveBlock();
+        const trees = block.yieldTrees || [];
+        if (!trees.length) return;
+        openConfirm(
+          'Clear sample trees?',
+          `Remove all ${trees.length} yield trees from "${block.name}"? Drop samples stay.`,
+          () => {
+            block.yieldTrees = [];
+            saveState();
+            renderAll();
+            showToast('Yield trees cleared');
+          }
+        );
+      });
 
       // Counter buttons
       function adjustCount(delta) {
@@ -1757,6 +2259,7 @@
         if (openBtn) {
           state.activeBlockId = openBtn.dataset.selectBlock;
           state.currentSide = getNextSuggestedSide(getActiveBlock());
+          state.yieldCount = 0;
           state.activeTab = 'count';
           saveState();
           renderAll();
@@ -1772,9 +2275,12 @@
         if (delBtn) {
           const blk = state.blocks.find(b => b.id === delBtn.dataset.deleteBlock);
           if (!blk || state.blocks.length <= 1) return;
+          const yieldN = Array.isArray(blk.yieldTrees) ? blk.yieldTrees.length : 0;
           openConfirm(
             'Delete block?',
-            `Delete "${blk.name}" and its ${blk.samples.length} sample points?`,
+            yieldN > 0
+              ? `Delete "${blk.name}", its ${blk.samples.length} drop samples, and its ${yieldN} yield trees?`
+              : `Delete "${blk.name}" and its ${blk.samples.length} sample points?`,
             () => {
               state.blocks = state.blocks.filter(b => b.id !== blk.id);
               if (state.activeBlockId === blk.id) {
@@ -1845,12 +2351,14 @@
           const newBlock = {
             id: 'blk-' + Date.now(),
             ...payload,
-            samples: []
+            samples: [],
+            yieldTrees: []
           };
           state.blocks.push(newBlock);
           state.activeBlockId = newBlock.id;
           state.currentSide = getNextSuggestedSide(newBlock);
           state.currentCount = 0;
+          state.yieldCount = 0;
           showToast('Block added');
         }
 
@@ -2024,7 +2532,7 @@
               showToast('Invalid backup file');
               return;
             }
-            state.blocks = parsed.blocks.map(normalizeBlock);
+            state.blocks = parsed.blocks.map(migrateBlock);
             state.activeBlockId = state.blocks[0].id;
             state.currentCount = 0;
             state.currentGps = null;
