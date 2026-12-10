@@ -13,6 +13,8 @@ import {
   computeBlockMetrics,
   computeSpacingStats,
   computeYieldMetrics,
+  treeKg,
+  treeMethod,
   loadStoredState,
   parseCanopyFraction,
 } from "../public/macadamia-counter/model.js";
@@ -71,15 +73,15 @@ test("on-tree yield is mean nuts per tree times trees per hectare times NIS weig
   }));
   assert.equal(metrics.n, 3);
   assert.equal(metrics.meanNutsPerTree, 100);
-  assert.equal(metrics.sd, 20);
-  close(metrics.se, 20 / Math.sqrt(3));
+  close(metrics.sd, 0.1);
+  close(metrics.se, 0.1 / Math.sqrt(3));
   assert.equal(metrics.treesPerHa, 312.5);
   assert.equal(metrics.kgPerTree, 0.5);
+  assert.equal(metrics.kgPerHa, 156.25);
   assert.equal(metrics.tPerHa, 0.15625);
   assert.equal(metrics.blockTonnes, 1.25);
-  const factor = (5 * 312.5) / 1e6;
-  close(metrics.tPerHaLow, (100 - 2 * metrics.se) * factor);
-  close(metrics.tPerHaHigh, (100 + 2 * metrics.se) * factor);
+  close(metrics.tPerHaLow, Math.max(0, metrics.kgPerTree - 2 * metrics.se) * 312.5 / 1000);
+  close(metrics.tPerHaHigh, (metrics.kgPerTree + 2 * metrics.se) * 312.5 / 1000);
   assert.equal(metrics.blockTonnesLow, metrics.tPerHaLow * 8);
 });
 
@@ -163,6 +165,56 @@ test("total crop adds on-tree yield to dropped nuts", () => {
   assert.equal(crop.dropTonnes, 2);
   assert.equal(crop.yieldTonnes, 1.25);
   assert.equal(crop.totalTonnes, 3.25);
+});
+
+test("a tree with no method is a nut count, and an estimate uses its kilograms", () => {
+  const counted = { count: 80, multiplier: 2, fraction: 0.5 };
+  assert.equal(treeMethod(counted), "count");
+  assert.equal(treeKg(counted, 5), 0.8);
+  const legacy = { count: 100, multiplier: 1 };
+  assert.equal(treeMethod(legacy), "count");
+  assert.equal(treeKg(legacy, 5), 0.5);
+  const estimate = { method: "estimate", kgPerTree: 2.5 };
+  assert.equal(treeMethod(estimate), "estimate");
+  assert.equal(treeKg(estimate, 9), 2.5);
+});
+
+test("estimate-only and mixed blocks average kilograms per tree", () => {
+  const estimates = computeYieldMetrics(spacedBlock({
+    yieldTrees: [
+      { method: "estimate", kgPerTree: 1 },
+      { method: "estimate", kgPerTree: 3 },
+    ],
+  }));
+  assert.equal(estimates.hasEstimate, true);
+  assert.equal(estimates.countedTrees, 0);
+  assert.equal(estimates.meanNutsPerTree, null);
+  assert.equal(estimates.kgPerTree, 2);
+  assert.equal(estimates.kgPerHa, 625);
+  assert.equal(estimates.tPerHa, 0.625);
+  assert.equal(estimates.blockTonnes, 5);
+  assert.equal(estimates.tPerHaLow, 0);
+  close(estimates.tPerHaHigh, 1.25);
+
+  const mixed = computeYieldMetrics(spacedBlock({
+    yieldTrees: [
+      { method: "count", count: 200, multiplier: 1, fraction: 1 },
+      { method: "estimate", kgPerTree: 3 },
+    ],
+  }));
+  assert.equal(mixed.hasEstimate, true);
+  assert.equal(mixed.meanNutsPerTree, 200);
+  assert.equal(mixed.kgPerTree, 2);
+  assert.equal(mixed.kgPerHa, 625);
+  assert.equal(mixed.tPerHa, 0.625);
+  assert.equal(mixed.blockTonnes, 5);
+  assert.equal(treeKg({ count: 200, multiplier: 1 }, 5), 1);
+  const csv = buildCsv({ blocks: [spacedBlock({
+    yieldTrees: [{ method: "estimate", kgPerTree: 2.5, note: "eye", time: "11:00" }],
+  })] });
+  assert.match(csv, /"Method","Tree_Kg"/);
+  assert.match(csv, /"estimate","2\.500"/);
+  assert.equal(csv.split("\n")[0], DROP_CSV_HEADERS.map((cell) => `"${cell}"`).join(","));
 });
 
 test("a typed canopy fraction becomes a multiplier", () => {

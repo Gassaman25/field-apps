@@ -312,7 +312,7 @@
         <div id="yield-result-range" class="text-base font-bold text-slate-800">Log sample trees to estimate yield</div>
         <div id="yield-result-stats" class="text-xs text-slate-500"></div>
         <div id="yield-result-meta" class="text-xs text-slate-600"></div>
-        <p class="text-[11px] text-slate-400 pt-1">t/ha = mean nuts/tree × trees/ha × NIS grams ÷ 1,000,000. The range is the mean ± 2 standard errors.</p>
+        <p class="text-[11px] text-slate-400 pt-1">Mean kg/tree × trees/ha = kg/ha. t/ha = kg/ha ÷ 1,000. A counted tree is nuts × multiplier × NIS grams ÷ 1,000. The range is the mean ± 2 standard errors.</p>
       </div>
 
       <div class="card-surface p-4 sm:p-5 space-y-4">
@@ -323,8 +323,17 @@
           </span>
           <button id="yield-edit-block-btn" type="button" class="tap-btn text-[#1B4332] hover:underline font-semibold text-xs px-1.5 py-1">Edit Block</button>
         </div>
-        <p class="text-xs text-slate-600">Count nuts still on the tree, before harvest. Use the whole tree, or a marked section of the canopy. Nuts on the ground stay in Assess drop.</p>
+        <p class="text-xs text-slate-600">Before harvest. Count nuts on the tree, or enter an estimate in kilograms per tree. Nuts on the ground stay in Assess drop.</p>
 
+        <div>
+          <div class="text-xs font-semibold text-slate-600 mb-1.5">How are you recording this tree?</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-yield-method-count" type="button" data-yield-method="count" class="yield-method tap-btn py-3 px-2 rounded-xl border text-sm font-bold">Count nuts</button>
+            <button id="btn-yield-method-estimate" type="button" data-yield-method="estimate" class="yield-method tap-btn py-3 px-2 rounded-xl border text-sm font-bold">Estimate kg/tree</button>
+          </div>
+        </div>
+
+        <div id="yield-count-fields" class="space-y-4">
         <div>
           <div class="text-xs font-semibold text-slate-600 mb-1.5">Canopy section counted</div>
           <div id="yield-preset-group" class="grid grid-cols-2 gap-2">
@@ -338,7 +347,6 @@
             <label for="yield-fraction-input" class="block text-xs font-semibold text-slate-600 mb-1">Fraction of canopy counted</label>
             <input id="yield-fraction-input" type="text" inputmode="decimal" autocomplete="off" placeholder="1/4 or 0.25" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
           </div>
-          <p id="yield-error" class="hidden mt-2 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5" role="alert"></p>
         </div>
 
         <div class="bg-[#F8F7F4] border border-[#E5E2D9] rounded-2xl p-4 space-y-3">
@@ -364,6 +372,14 @@
             <button id="btn-yield-plus-50" type="button" class="tap-btn py-3 rounded-xl bg-[#D8F3DC] text-[#1B4332] font-bold text-base">+50</button>
           </div>
         </div>
+        </div>
+
+        <div id="yield-estimate-fields" class="hidden space-y-2">
+          <label for="yield-kg-input" class="block text-xs font-semibold text-slate-600">Kilograms per tree</label>
+          <input id="yield-kg-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 2.50" aria-label="Estimated kilograms per tree" class="w-full px-3 py-3 text-2xl font-extrabold text-[#1B4332] rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+          <p class="text-[11px] text-slate-500">No nut count. This kilogram figure is used as entered.</p>
+        </div>
+        <p id="yield-error" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5" role="alert"></p>
 
         <div>
           <label for="yield-note-input" class="block text-xs font-semibold text-slate-600 mb-1.5">Note (optional)</label>
@@ -561,6 +577,8 @@
                 <tr>
                   <th class="px-3 py-2.5">Block</th>
                   <th class="px-3 py-2.5 text-right">n</th>
+                  <th class="px-3 py-2.5 text-right">kg/tree</th>
+                  <th class="px-3 py-2.5 text-right">kg/ha</th>
                   <th class="px-3 py-2.5 text-right">Nuts/tree</th>
                   <th class="px-3 py-2.5 text-right">t/ha</th>
                   <th class="px-3 py-2.5 text-right">Range</th>
@@ -759,6 +777,8 @@
       computeYieldMetrics,
       combineCrop,
       equivalentNuts,
+      treeMethod,
+      treeKg,
       formatMultiplier,
       parseCanopyFraction,
       migrateBlock,
@@ -1680,19 +1700,22 @@
           meta.textContent = `${formatNum(y.treesPerHa, 1)} trees/ha from ${y.spacing.rowM} × ${y.spacing.treeM} m · ${formatNum(y.nutWeightG, 2)} g NIS`;
           return;
         }
-        tha.textContent = `${formatT(y.tPerHa)} t/ha`;
+        tha.textContent = `${formatT(y.tPerHa)} t/ha${y.hasEstimate ? ' estimated' : ''}`;
         range.textContent = y.tPerHaLow == null
           ? 'n=1, range needs another tree'
           : `Range ${formatT(y.tPerHaLow)}–${formatT(y.tPerHaHigh)} t/ha`;
+        const nutsBit = y.meanNutsPerTree == null ? '' : ` · ${formatNum(y.meanNutsPerTree, 1)} nuts/tree`;
         stats.textContent = y.se == null
-          ? `n=${y.n} · mean ${formatNum(y.meanNutsPerTree, 1)} nuts/tree`
-          : `mean ${formatNum(y.meanNutsPerTree, 1)} nuts/tree · SD ${formatNum(y.sd, 1)} · SE ${formatNum(y.se, 1)} · n=${y.n}`;
+          ? `n=${y.n}${nutsBit}`
+          : `n=${y.n}${nutsBit} · SD ${formatT(y.sd)} kg · SE ${formatT(y.se)} kg`;
         const blockT = y.blockTonnes == null ? 'block area not set' : `${formatT(y.blockTonnes)} t on ${formatNum(y.areaHa, 1)} ha`;
-        meta.textContent = `${formatT(y.kgPerTree)} kg/tree · ${formatNum(y.treesPerHa, 1)} trees/ha · ${formatNum(y.nutWeightG, 2)} g NIS · ${blockT}`;
+        const tag = y.hasEstimate ? 'Estimated · ' : '';
+        meta.textContent = `${tag}${formatT(y.kgPerTree)} kg/tree · ${formatNum(y.kgPerHa, 1)} kg/ha · ${formatT(y.tPerHa)} t/ha · ${formatNum(y.treesPerHa, 1)} trees/ha · ${blockT}`;
       }
 
       function totalCropMarkup(block) {
-        const crop = combineCrop(computeBlockMetrics(block), computeYieldMetrics(block));
+        const y = computeYieldMetrics(block);
+        const crop = combineCrop(computeBlockMetrics(block), y);
         if (!crop) return '';
         const pct = crop.dropPct == null ? null : `${formatNum(crop.dropPct, 1)}%`;
         const tonnes = value => value == null ? '—' : `${formatT(value)} t`;
@@ -1725,6 +1748,7 @@
             </div>
             <div class="text-center pt-1">
               ${share}
+              <div class="text-xs text-slate-600 mt-2">${formatT(y.kgPerTree)} kg/tree · ${formatNum(y.kgPerHa, 1)} kg/ha · ${formatT(y.tPerHa)} t/ha${y.hasEstimate ? ' · estimated' : ''}${y.meanNutsPerTree == null ? '' : ` · ${formatNum(y.meanNutsPerTree, 1)} nuts/tree`}</div>
               <div class="text-xs text-slate-500 mt-1">${crop.nYield} yield trees · ${crop.nDrop} drop samples</div>
             </div>
           </div>`;
@@ -1751,6 +1775,7 @@
         const countInput = document.getElementById('yield-count-input');
         if (document.activeElement !== countInput) countInput.value = state.yieldCount || 0;
         paintYieldPreset();
+        paintYieldMethod();
         renderGpsStatus();
         document.getElementById('yield-trees-badge').textContent = String(block.yieldTrees.length);
         const list = document.getElementById('yield-trees-list');
@@ -1759,15 +1784,23 @@
         } else {
           const reversed = block.yieldTrees.map((tree, index) => ({ ...tree, num: index + 1 })).reverse();
           list.innerHTML = reversed.map(tree => {
+            const estimate = treeMethod(tree) === 'estimate';
+            const kg = treeKg(tree, block.nutWeightG);
             const nuts = equivalentNuts(tree);
             const shown = Number.isInteger(nuts) ? formatNum(nuts, 0) : formatNum(nuts, 1);
+            const headline = estimate
+              ? `${formatT(kg)} kg/tree`
+              : `${shown} nuts/tree`;
+            const badge = estimate
+              ? 'Estimate'
+              : `${escapeHtml(String(tree.count))} ${formatMultiplier(Number(tree.multiplier) || 1)}`;
             return `
               <div class="px-4 py-2.5 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
                     <span class="w-7 h-7 rounded-lg bg-[#ECEAE3] text-slate-700 text-xs font-bold flex items-center justify-center">#${tree.num}</span>
-                    <span class="text-sm font-extrabold text-slate-900">${shown} nuts/tree</span>
-                    <span class="text-[11px] font-semibold text-[#1B4332] bg-[#D8F3DC] px-1.5 py-0.5 rounded">${escapeHtml(String(tree.count))} ${formatMultiplier(Number(tree.multiplier) || 1)}</span>
+                    <span class="text-sm font-extrabold text-slate-900">${headline}</span>
+                    <span class="text-[11px] font-semibold text-[#1B4332] bg-[#D8F3DC] px-1.5 py-0.5 rounded">${badge}</span>
                     <span class="text-[11px] text-slate-400">${escapeHtml(tree.time || '')}</span>
                   </div>
                   ${gpsMapsLink(tree.gps)}
@@ -1816,7 +1849,7 @@
             title: 'Whole-tree equivalents',
             formula: 'Nuts counted × multiplier for the canopy fraction',
             calc: `${y.n} sample tree${y.n === 1 ? '' : 's'}`,
-            result: `mean ${formatNum(y.meanNutsPerTree, 1)}`
+            result: y.meanNutsPerTree == null ? 'no nut counts' : `mean ${formatNum(y.meanNutsPerTree, 1)}`
           },
           {
             num: 3,
@@ -1828,9 +1861,13 @@
           {
             num: 4,
             title: 'Kilograms per tree',
-            formula: 'Mean nuts/tree × NIS grams ÷ 1,000',
-            calc: `(${formatNum(y.meanNutsPerTree, 1)} × ${formatNum(y.nutWeightG, 2)} g) ÷ 1,000`,
-            result: `${formatT(y.kgPerTree)} kg/tree`
+            formula: y.hasEstimate
+              ? 'Mean of each tree: counted nuts × multiplier × NIS grams ÷ 1,000, or the entered kg'
+              : 'Mean nuts/tree × NIS grams ÷ 1,000',
+            calc: y.meanNutsPerTree == null
+              ? `mean of ${y.n} entered kg/tree figures`
+              : `(${formatNum(y.meanNutsPerTree, 1)} × ${formatNum(y.nutWeightG, 2)} g) ÷ 1,000`,
+            result: `${formatT(y.kgPerTree)} kg/tree · ${formatNum(y.kgPerHa, 1)} kg/ha`
           },
           {
             num: 5,
@@ -1869,12 +1906,15 @@
       function renderYieldSummary() {
         const block = getActiveBlock();
         const y = computeYieldMetrics(block);
+        const summaryNuts = y.meanNutsPerTree == null ? '' : ` · ${formatNum(y.meanNutsPerTree, 1)} nuts/tree`;
+        const summaryTag = y.hasEstimate ? 'Estimated · ' : '';
         document.getElementById('summary-yield-result').innerHTML = `
-          <div class="card-surface p-4 space-y-1">
-            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">On-tree yield · ${escapeHtml(block.name)}</div>
+          <div id="summary-yield-card" class="card-surface p-4 space-y-1">
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">On-tree yield · ${escapeHtml(block.name)}${y.hasEstimate ? ' · estimated' : ''}</div>
             <div class="text-4xl font-extrabold text-[#1B4332]">${y.tPerHa == null ? '—' : `${formatT(y.tPerHa)} t/ha`}</div>
             <div class="text-base font-bold text-slate-800">${y.n === 0 ? 'No sample trees yet' : y.tPerHaLow == null ? 'n=1, range needs another tree' : `Range ${formatT(y.tPerHaLow)}–${formatT(y.tPerHaHigh)} t/ha`}</div>
-            <div class="text-xs text-slate-500">${y.n ? `mean ${formatNum(y.meanNutsPerTree, 1)} nuts/tree${y.sd == null ? '' : ` · SD ${formatNum(y.sd, 1)} · SE ${formatNum(y.se, 1)}`} · n=${y.n}` : ''}</div>
+            <div id="summary-yield-figures" class="text-sm font-semibold text-slate-800">${y.n ? `${summaryTag}${formatT(y.kgPerTree)} kg/tree · ${formatNum(y.kgPerHa, 1)} kg/ha · ${formatT(y.tPerHa)} t/ha` : ''}</div>
+            <div class="text-xs text-slate-500">${y.n ? `n=${y.n}${summaryNuts}` : ''}</div>
             <div class="text-xs text-slate-600">${formatNum(y.treesPerHa, 1)} trees/ha · ${formatNum(y.nutWeightG, 2)} g NIS${y.blockTonnes == null ? '' : ` · ${formatT(y.blockTonnes)} t on ${formatNum(y.areaHa, 1)} ha`}</div>
           </div>`;
         document.getElementById('yield-summary-tbody').innerHTML = state.blocks.map(b => {
@@ -1882,7 +1922,9 @@
           const range = metrics.tPerHaLow == null ? '—' : `${formatT(metrics.tPerHaLow)}–${formatT(metrics.tPerHaHigh)}`;
           return `<tr class="${b.id === block.id ? 'bg-[#F0FDF4]' : ''}">
             <td class="px-3 py-2.5 font-semibold text-slate-900">${escapeHtml(b.name)}</td>
-            <td class="px-3 py-2.5 text-right">${metrics.n}</td>
+            <td class="px-3 py-2.5 text-right">${metrics.n}${metrics.hasEstimate ? ' est.' : ''}</td>
+            <td class="px-3 py-2.5 text-right">${metrics.kgPerTree == null ? '—' : formatT(metrics.kgPerTree)}</td>
+            <td class="px-3 py-2.5 text-right">${metrics.kgPerHa == null ? '—' : formatNum(metrics.kgPerHa, 1)}</td>
             <td class="px-3 py-2.5 text-right">${metrics.meanNutsPerTree == null ? '—' : formatNum(metrics.meanNutsPerTree, 1)}</td>
             <td class="px-3 py-2.5 text-right">${metrics.tPerHa == null ? '—' : formatT(metrics.tPerHa)}</td>
             <td class="px-3 py-2.5 text-right">${range}</td>
@@ -1897,8 +1939,11 @@
         }
         if (typeof Chart === 'undefined') return;
         try {
-        const labels = y.nutsPerTree.map((_, index) => `#${index + 1}`);
-        const avg = y.meanNutsPerTree == null ? [] : y.nutsPerTree.map(() => Number(y.meanNutsPerTree.toFixed(2)));
+        const chartKg = y.hasEstimate || y.meanNutsPerTree == null;
+        const series = chartKg ? (y.kgValues || []) : y.nutsPerTree;
+        const seriesMean = chartKg ? y.kgPerTree : y.meanNutsPerTree;
+        const labels = series.map((_, index) => `#${index + 1}`);
+        const avg = seriesMean == null ? [] : series.map(() => Number(Number(seriesMean).toFixed(3)));
         yieldChart = new Chart(canvas, {
           type: 'bar',
           data: {
@@ -1906,8 +1951,8 @@
             datasets: [
               {
                 type: 'bar',
-                label: 'Nuts per tree',
-                data: y.nutsPerTree.length ? y.nutsPerTree : [0],
+                label: chartKg ? 'kg per tree' : 'Nuts per tree',
+                data: series.length ? series : [0],
                 backgroundColor: '#1B4332',
                 borderRadius: 6,
                 maxBarThickness: 36
@@ -2145,27 +2190,76 @@
         }
         paintYieldPreset();
       });
+      function paintYieldMethod() {
+        const estimate = state.yieldEntryMethod === 'estimate';
+        document.getElementById('yield-count-fields').classList.toggle('hidden', estimate);
+        document.getElementById('yield-estimate-fields').classList.toggle('hidden', !estimate);
+        document.querySelectorAll('.yield-method').forEach(btn => {
+          const selected = btn.dataset.yieldMethod === (estimate ? 'estimate' : 'count');
+          btn.classList.toggle('border-[#1B4332]', selected);
+          btn.classList.toggle('bg-[#1B4332]', selected);
+          btn.classList.toggle('text-white', selected);
+          btn.classList.toggle('border-slate-300', !selected);
+          btn.classList.toggle('bg-white', !selected);
+          btn.classList.toggle('text-slate-700', !selected);
+        });
+      }
+
+      document.querySelectorAll('.yield-method').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.yieldEntryMethod = btn.dataset.yieldMethod === 'estimate' ? 'estimate' : 'count';
+          setYieldError('');
+          saveState();
+          paintYieldMethod();
+        });
+      });
+      document.getElementById('yield-kg-input').addEventListener('input', () => {
+        const val = parseFloat(document.getElementById('yield-kg-input').value);
+        state.yieldKg = Number.isFinite(val) && val >= 0 ? val : null;
+      });
+
       document.getElementById('btn-log-yield').addEventListener('click', () => {
         const block = getActiveBlock();
         if (!Array.isArray(block.yieldTrees)) block.yieldTrees = [];
-        const scale = yieldScale();
-        if (!scale) {
-          setYieldError('Enter the fraction of the canopy you counted, greater than 0 and at most 1.');
-          document.getElementById('yield-custom-row').classList.remove('hidden');
-          document.getElementById('yield-fraction-input').focus();
-          return;
-        }
-        const countVal = Math.max(0, parseInt(document.getElementById('yield-count-input').value, 10) || 0);
-        block.yieldTrees.push({
+        const note = document.getElementById('yield-note-input').value.trim();
+        const gps = state.currentGps ? { ...state.currentGps } : null;
+        const base = {
           id: 'y-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-          count: countVal,
-          fraction: scale.fraction,
-          multiplier: scale.multiplier,
-          note: document.getElementById('yield-note-input').value.trim(),
+          note,
           time: new Date().toTimeString().slice(0, 5),
-          gps: state.currentGps ? { ...state.currentGps } : null
-        });
-        state.yieldCount = 0;
+          gps
+        };
+        let toast = '';
+        if (state.yieldEntryMethod === 'estimate') {
+          const kg = parseFloat(document.getElementById('yield-kg-input').value);
+          if (!Number.isFinite(kg) || kg < 0) {
+            setYieldError('Enter kilograms per tree, for example 2.5.');
+            document.getElementById('yield-kg-input').focus();
+            return;
+          }
+          block.yieldTrees.push({ ...base, method: 'estimate', kgPerTree: kg });
+          state.yieldKg = null;
+          document.getElementById('yield-kg-input').value = '';
+          toast = `Logged estimate #${block.yieldTrees.length} (${formatT(kg)} kg/tree)`;
+        } else {
+          const scale = yieldScale();
+          if (!scale) {
+            setYieldError('Enter the fraction of the canopy you counted, greater than 0 and at most 1.');
+            document.getElementById('yield-custom-row').classList.remove('hidden');
+            document.getElementById('yield-fraction-input').focus();
+            return;
+          }
+          const countVal = Math.max(0, parseInt(document.getElementById('yield-count-input').value, 10) || 0);
+          block.yieldTrees.push({
+            ...base,
+            method: 'count',
+            count: countVal,
+            fraction: scale.fraction,
+            multiplier: scale.multiplier
+          });
+          state.yieldCount = 0;
+          toast = `Logged tree #${block.yieldTrees.length} (${countVal} ${formatMultiplier(scale.multiplier)})`;
+        }
         state.currentGps = null;
         document.getElementById('yield-note-input').value = '';
         document.getElementById('manual-gps-input').value = '';
@@ -2173,7 +2267,7 @@
         setYieldError('');
         saveState();
         renderAll();
-        showToast(`Logged tree #${block.yieldTrees.length} (${countVal} ${formatMultiplier(scale.multiplier)})`);
+        showToast(toast);
       });
       document.getElementById('yield-trees-list').addEventListener('click', e => {
         const btn = e.target.closest('.delete-yield-btn');
