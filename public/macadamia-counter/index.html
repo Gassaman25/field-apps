@@ -59,7 +59,7 @@
 
   <!-- Header and tabs stick together so a taller phone header cannot cover the tabs. -->
   <div id="app-chrome" class="sticky top-0 z-30">
-  <div id="app-update" hidden class="bg-[#D97706] text-[#1C1917] px-4 py-2.5 flex items-center justify-between gap-3 text-sm font-semibold">
+  <div id="app-update" class="hidden bg-[#D97706] text-[#1C1917] px-4 py-2.5 items-center justify-between gap-3 text-sm font-semibold">
     <span>An update is available. Reload to use the new version.</span>
     <button id="btn-apply-update" type="button" class="tap-btn shrink-0 rounded-lg bg-[#1B4332] text-white text-xs font-bold px-3 py-2">Reload</button>
   </div>
@@ -2588,7 +2588,9 @@
         const button = document.getElementById('btn-apply-update');
         navigator.serviceWorker.register('./sw.js').then((registration) => {
           const announce = () => {
-            if (registration.waiting && navigator.serviceWorker.controller) banner.hidden = false;
+            const show = Boolean(registration.waiting && navigator.serviceWorker.controller);
+            banner.classList.toggle('hidden', !show);
+            banner.classList.toggle('flex', show);
           };
           announce();
           registration.addEventListener('updatefound', () => {
