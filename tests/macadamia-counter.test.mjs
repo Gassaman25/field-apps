@@ -214,10 +214,19 @@ test("a v2 snapshot without yield fields keeps every drop value", () => {
 test("loading the migrated state again still keeps the drop samples and any yield trees", () => {
   const once = loadStoredState(snapshot);
   once.assessMode = "yield";
-  once.blocks[0].yieldTrees = [{ id: "y1", count: 10, fraction: 1, multiplier: 1, note: "row 2", time: "09:00" }];
+  once.blocks[0].yieldTrees = [{
+    id: "y1",
+    count: 10,
+    fraction: 1,
+    multiplier: 1,
+    note: "row 2",
+    time: "09:00",
+    gps: { lat: -24.87, lng: 152.35, accuracyM: 6 },
+  }];
   const again = loadStoredState(JSON.parse(JSON.stringify(once)));
   assert.equal(again.assessMode, "yield");
   assert.equal(again.blocks[0].yieldTrees[0].note, "row 2");
+  assert.deepEqual(again.blocks[0].yieldTrees[0].gps, { lat: -24.87, lng: 152.35, accuracyM: 6 });
   assert.equal(again.blocks[0].samples[0].id, "s-100");
   assert.equal(again.blocks[0].samples[0].count, 14);
   assert.equal(again.blocks[0].samples[0].gps.lat, -24.86611);

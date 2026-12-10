@@ -25,18 +25,18 @@ for (const file of ["index.html", "app.css", "manifest.webmanifest"]) {
 fs.cpSync("apps/macadamia/icons", path.join(site, "icons"), { recursive: true });
 fs.cpSync("apps/macadamia/logos", path.join(site, "logos"), { recursive: true });
 
-// Standalone page, copied byte-for-byte. It is not part of the field-report precache.
+// Standalone page. Its own service worker is stamped below and is not part of
+// the field-report precache.
 const counterDir = path.join(site, "macadamia-counter");
 fs.mkdirSync(counterDir, { recursive: true });
 for (const file of ["index.html", "model.js"]) {
   fs.copyFileSync(path.join("public", "macadamia-counter", file), path.join(counterDir, file));
 }
 
-// Review copy of the yield counter. Separate folder and storage key; not precached.
-const previewDir = path.join(site, "macadamia-counter-preview");
-fs.cpSync(path.join("public", "macadamia-counter-preview"), previewDir, { recursive: true });
-
 const version = new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14);
+const counterSw = fs.readFileSync(path.join("public", "macadamia-counter", "sw.js"), "utf8")
+  .replaceAll("__CACHE_VERSION__", version);
+fs.writeFileSync(path.join(counterDir, "sw.js"), counterSw);
 const assets = [
   "./",
   "./index.html",

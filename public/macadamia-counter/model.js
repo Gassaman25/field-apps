@@ -54,7 +54,8 @@ export const DROP_CSV_HEADERS = [
 export const YIELD_CSV_HEADERS = [
   'Block', 'Cultivar', 'Area_ha', 'Row_Spacing_m', 'Tree_Spacing_m', 'Trees_per_ha',
   'Avg_Nut_Weight_g', 'Sample_Tree', 'Nuts_Counted', 'Canopy_Fraction', 'Multiplier',
-  'Nuts_per_Tree', 'Note', 'Time', 'n', 'Mean_Nuts_per_Tree', 'SD', 'SE',
+  'Nuts_per_Tree', 'Note', 'Time', 'Latitude', 'Longitude', 'GPS_Accuracy_m',
+  'n', 'Mean_Nuts_per_Tree', 'SD', 'SE',
   'Kg_per_Tree', 'T_per_ha', 'T_per_ha_Low', 'T_per_ha_High', 'Block_Tonnes',
 ];
 
@@ -470,6 +471,9 @@ export function buildCsv(state) {
           equivalentNuts(tree),
           tree.note || '',
           tree.time || '',
+          tree.gps ? Number(tree.gps.lat).toFixed(6) : '',
+          tree.gps ? Number(tree.gps.lng).toFixed(6) : '',
+          tree.gps && tree.gps.accuracyM ? Math.round(tree.gps.accuracyM) : '',
           yieldMetrics.n,
           fixedOrBlank(yieldMetrics.meanNutsPerTree, 2),
           fixedOrBlank(yieldMetrics.sd, 2),
