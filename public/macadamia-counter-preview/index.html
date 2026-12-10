@@ -1,0 +1,2736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PREVIEW — Macadamia Field Counter</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    .preview-banner {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: #D97706;
+      color: #1C1917;
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.78rem;
+      letter-spacing: 0.02em;
+      line-height: 1.3;
+      padding: 0.45rem 0.75rem;
+    }
+    body.has-preview-banner #app-chrome { top: 2.2rem; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #F4F3EE;
+      color: #1C2420;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tap-btn {
+      touch-action: manipulation;
+      user-select: none;
+      transition: transform 0.08s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .tap-btn:active {
+      transform: scale(0.96);
+    }
+    .tab-active {
+      background-color: #1B4332;
+      color: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(27, 67, 50, 0.25);
+    }
+    .tab-inactive {
+      color: #475569;
+      background-color: transparent;
+    }
+    .tab-inactive:hover {
+      background-color: #E7E5DF;
+      color: #1C2420;
+    }
+    .card-surface {
+      background-color: #FFFFFF;
+      border: 1px solid #E5E2D9;
+      border-radius: 1rem;
+      box-shadow: 0 1px 2px rgba(28, 36, 32, 0.04);
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+    .toast-enter {
+      animation: toastSlideUp 0.2s ease-out forwards;
+    }
+    @keyframes toastSlideUp {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+  </style>
+</head>
+<body class="has-preview-banner min-h-screen flex flex-col">
+  <div class="preview-banner" role="status">PREVIEW — not the live counter. Saved only in this preview, not your field data.</div>
+
+  <!-- Header and tabs stick together so a taller phone header cannot cover the tabs. -->
+  <div id="app-chrome" class="sticky top-0 z-30">
+  <div id="app-update" class="hidden bg-[#D97706] text-[#1C1917] px-4 py-2.5 items-center justify-between gap-3 text-sm font-semibold">
+    <span>An update is available. Reload to use the new version.</span>
+    <button id="btn-apply-update" type="button" class="tap-btn shrink-0 rounded-lg bg-[#1B4332] text-white text-xs font-bold px-3 py-2">Reload</button>
+  </div>
+  <header class="bg-[#1B4332] text-white shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-[#2D6A4F] border border-white/15 flex items-center justify-center shrink-0">
+          <i data-lucide="sprout" class="w-5 h-5 text-[#B7E4C7]"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight truncate">Macadamia Field Counter</h1>
+          <p id="header-subtitle" class="text-xs text-[#B7E4C7] truncate">Choose drop or on-tree yield</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-change-mode" type="button" class="tap-btn hidden px-2.5 py-1.5 rounded-lg border border-white/30 text-white text-xs font-semibold" title="Choose drop or yield">Switch</button>
+        <button id="header-new-block-btn" type="button" class="tap-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2D6A4F] hover:bg-[#3A8162] text-white text-xs sm:text-sm font-semibold border border-white/15">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>New Block</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Block Quick Selector Bar -->
+    <div class="bg-[#143326] border-t border-white/10">
+      <div class="max-w-4xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <span class="text-[11px] uppercase tracking-wider font-semibold text-[#95D5B2] shrink-0">Active Block:</span>
+          <select id="active-block-select" aria-label="Select active orchard block" class="bg-white text-slate-900 text-sm font-semibold rounded-lg px-2.5 py-1 border border-white/40 focus:outline-none focus:ring-2 focus:ring-[#95D5B2] max-w-full truncate flex-1 sm:flex-none sm:min-w-[220px]">
+          </select>
+        </div>
+        <div id="header-block-meta" class="text-xs text-[#D8F3DC] font-medium flex items-center gap-2 flex-wrap">
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav id="mode-nav" class="hidden bg-[#F4F3EE] border-b border-[#E5E2D9]">
+    <div class="max-w-4xl mx-auto px-3 py-2">
+      <div class="grid grid-cols-4 gap-1.5 bg-[#ECEAE3] p-1 rounded-xl" role="tablist">
+        <button type="button" data-tab="count" role="tab" class="tab-btn tap-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all tab-active">
+          <i data-lucide="hand" class="w-4 h-4 shrink-0"></i>
+          <span>Count</span>
+        </button>
+        <button type="button" data-tab="blocks" role="tab" class="tab-btn tap-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all tab-inactive">
+          <i data-lucide="map" class="w-4 h-4 shrink-0"></i>
+          <span>Blocks</span>
+        </button>
+        <button type="button" data-tab="math" role="tab" class="tab-btn tap-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all tab-inactive">
+          <i data-lucide="calculator" class="w-4 h-4 shrink-0"></i>
+          <span>Math</span>
+        </button>
+        <button type="button" data-tab="summary" role="tab" class="tab-btn tap-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all tab-inactive">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+          <span>Summary</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-4 pb-28 space-y-4">
+
+    <!-- ==================== START ==================== -->
+    <section id="view-start" class="space-y-4">
+      <div class="pt-2">
+        <h2 class="text-xl font-extrabold text-slate-900">What are you assessing?</h2>
+        <p class="text-sm text-slate-600 mt-1">Yield is an on-tree count before harvest. Drop is the nuts already on the ground. Blocks, tree spacing and NIS nut weight are shared.</p>
+      </div>
+      <button id="btn-assess-drop" type="button" class="tap-btn w-full rounded-2xl bg-[#1B4332] text-white px-5 py-8 shadow-sm text-left">
+        <span class="block text-2xl font-extrabold">Assess drop</span>
+        <span class="block text-sm font-medium text-[#B7E4C7] mt-1">Nuts on the ground</span>
+      </button>
+      <button id="btn-assess-yield" type="button" class="tap-btn w-full rounded-2xl bg-[#D97706] text-white px-5 py-8 shadow-sm text-left">
+        <span class="block text-2xl font-extrabold">Assess yield</span>
+        <span class="block text-sm font-medium text-amber-100 mt-1">On the tree, before harvest</span>
+      </button>
+    </section>
+
+    <!-- ==================== TAB 1: FIELD COUNT ==================== -->
+    <section id="view-count" class="hidden space-y-4">
+
+      <!-- Live KPI Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="card-surface p-3">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Samples Logged</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span id="kpi-samples" class="text-2xl font-extrabold text-slate-900">0</span>
+            <span id="kpi-samples-target" class="text-xs font-medium text-slate-500">/ 15</span>
+          </div>
+          <div class="mt-2 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+            <div id="kpi-progress-bar" class="h-full bg-[#2D6A4F] rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="card-surface p-3">
+          <div id="kpi-density-label" class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Avg Density</div>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="kpi-density" class="text-2xl font-extrabold text-slate-900">0.0</span>
+            <span id="kpi-density-unit" class="text-xs font-medium text-slate-500">nuts/m²</span>
+          </div>
+          <div id="kpi-total-nuts" class="mt-1 text-xs text-slate-500">0 nuts counted</div>
+        </div>
+
+        <div class="card-surface p-3">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Loss per Hectare</div>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="kpi-loss-ha" class="text-2xl font-extrabold text-[#B45309]">0</span>
+            <span class="text-xs font-medium text-slate-500">kg/ha</span>
+          </div>
+          <div id="kpi-mass-m2" class="mt-1 text-xs text-slate-500">0.0 g/m² NIS</div>
+        </div>
+
+        <div class="card-surface p-3 bg-[#FFFBEB] border-[#FDE68A]">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-[#92400E]">Est. Block Loss</div>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="kpi-loss-tonnes" class="text-2xl font-extrabold text-[#92400E]">0.00</span>
+            <span class="text-xs font-semibold text-[#B45309]">tonnes</span>
+          </div>
+          <div id="kpi-loss-detail" class="mt-1 text-xs text-[#92400E]/80">0 kg total</div>
+        </div>
+      </div>
+
+      <!-- Tactile In-Field Counter Card -->
+      <div class="card-surface p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1B4332] bg-[#D8F3DC] px-2.5 py-1 rounded-full">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+              <span id="current-point-label">Sample Point #1</span>
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500 flex-wrap">
+            <span id="quadrat-reminder" class="font-medium bg-slate-100 px-2.5 py-1 rounded-lg">1.0 m² quadrat</span>
+            <button id="quick-edit-block-btn" type="button" class="tap-btn text-[#1B4332] hover:underline font-semibold px-1.5 py-1">
+              Edit Block
+            </button>
+          </div>
+        </div>
+
+        <!-- Side Selector & Optional Row/Tree Note -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tree Side Sampled</label>
+            <div class="grid grid-cols-3 gap-1.5" id="side-selector-group">
+              <button type="button" data-side="Both" class="side-btn tap-btn py-2 px-2 rounded-lg text-xs font-semibold border transition-colors">Both Sides</button>
+              <button type="button" data-side="Left" class="side-btn tap-btn py-2 px-2 rounded-lg text-xs font-semibold border transition-colors">Left Side</button>
+              <button type="button" data-side="Right" class="side-btn tap-btn py-2 px-2 rounded-lg text-xs font-semibold border transition-colors">Right Side</button>
+            </div>
+            <p id="side-hint" class="text-[11px] text-slate-500 mt-1"></p>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="sample-note-input" class="block text-xs font-semibold text-slate-600">Note (optional)</label>
+            <input id="sample-note-input" type="text" placeholder="Optional note (e.g. Row 4)" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F] focus:border-[#2D6A4F]" />
+            <div id="drop-gps-slot">
+            <div id="gps-panel" class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="block text-xs font-semibold text-slate-600">GPS</span>
+              <button id="btn-toggle-manual-gps" type="button" class="tap-btn text-[11px] font-semibold text-[#1B4332] hover:underline">Paste GPS</button>
+            </div>
+            <button id="btn-pin-gps" type="button" class="tap-btn w-full px-3 py-2 rounded-lg bg-[#1B4332] hover:bg-[#23533E] text-white text-xs font-bold flex items-center justify-center gap-1.5">
+              <i data-lucide="locate-fixed" class="w-4 h-4"></i>
+              <span id="pin-gps-label">Pin GPS</span>
+            </button>
+            <div id="manual-gps-row" class="hidden flex items-center gap-1.5">
+              <input id="manual-gps-input" type="text" placeholder="-24.8661, 152.3489" class="min-w-0 flex-1 px-2.5 py-1.5 text-xs font-mono rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+              <button id="btn-apply-manual-gps" type="button" class="tap-btn px-2.5 py-1.5 rounded-lg bg-[#2D6A4F] text-white text-xs font-semibold">Set</button>
+            </div>
+            <div id="gps-status-bar" class="hidden items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-lg bg-[#D8F3DC] text-[#1B4332] font-medium">
+              <span id="gps-status-text" class="truncate flex items-center gap-1.5"></span>
+              <button id="btn-clear-gps" type="button" class="tap-btn text-[#1B4332] hover:text-red-700 font-bold shrink-0 px-1" title="Clear GPS pin">×</button>
+            </div>
+            <p id="gps-error-msg" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5"></p>
+            </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Big Counter Display & Tap Pads -->
+        <div class="bg-[#F8F7F4] border border-[#E5E2D9] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div id="counter-prompt-label" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Nuts in this Quadrat</div>
+              <div class="flex items-center gap-2 mt-1">
+                <input id="live-count-input" type="number" min="0" step="1" value="0" aria-label="Nuts counted in current sample point" class="w-28 sm:w-32 text-4xl sm:text-5xl font-extrabold text-[#1B4332] bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-center focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+                <span class="text-sm font-medium text-slate-500">nuts</span>
+              </div>
+            </div>
+            <button id="btn-reset-count" type="button" class="tap-btn px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Zero</span>
+            </button>
+          </div>
+
+          <!-- Primary +1 Tap Button -->
+          <button id="btn-plus-1" type="button" class="tap-btn w-full py-5 sm:py-6 rounded-2xl bg-[#1B4332] hover:bg-[#23533E] text-white font-extrabold text-2xl sm:text-3xl shadow-md flex items-center justify-center gap-2">
+            <i data-lucide="plus-circle" class="w-7 h-7"></i>
+            <span>+1 Nut</span>
+          </button>
+
+          <!-- Quick Increment / Decrement Row -->
+          <div class="grid grid-cols-3 gap-2">
+            <button id="btn-minus-1" type="button" class="tap-btn py-3 rounded-xl bg-white border border-slate-300 hover:bg-red-50 hover:border-red-200 text-slate-700 hover:text-red-700 font-bold text-base">
+              −1
+            </button>
+            <button id="btn-plus-5" type="button" class="tap-btn py-3 rounded-xl bg-[#D8F3DC] hover:bg-[#B7E4C7] text-[#1B4332] font-bold text-base">
+              +5
+            </button>
+            <button id="btn-plus-10" type="button" class="tap-btn py-3 rounded-xl bg-[#D8F3DC] hover:bg-[#B7E4C7] text-[#1B4332] font-bold text-base">
+              +10
+            </button>
+          </div>
+        </div>
+
+        <!-- Save Sample Point Action -->
+        <button id="btn-log-sample" type="button" class="tap-btn w-full py-3.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white font-bold text-base shadow-sm flex items-center justify-center gap-2">
+          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+          <span>Log Sample Point &amp; Next</span>
+        </button>
+      </div>
+
+      <!-- Logged Sample Points for Active Block -->
+      <div class="card-surface overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold text-slate-800">Recorded Sample Points</h2>
+            <span id="samples-count-badge" class="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="side-balance-badge" class="text-xs font-medium text-slate-500"></span>
+            <button id="btn-clear-samples" type="button" class="tap-btn text-xs font-semibold text-red-600 hover:text-red-700 hover:underline">
+              Clear All
+            </button>
+          </div>
+        </div>
+        <div id="samples-list-container" class="divide-y divide-slate-100 max-h-[380px] overflow-y-auto overscroll-contain" style="-webkit-overflow-scrolling:touch;touch-action:pan-y">
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== YIELD COUNT ==================== -->
+    <section id="view-yield" class="hidden space-y-4">
+      <div id="yield-result-card" class="card-surface p-4 space-y-1">
+        <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">On-tree yield</div>
+        <div id="yield-result-tha" class="text-4xl font-extrabold text-[#1B4332] leading-tight">—</div>
+        <div id="yield-result-range" class="text-base font-bold text-slate-800">Log sample trees to estimate yield</div>
+        <div id="yield-result-stats" class="text-xs text-slate-500"></div>
+        <div id="yield-result-meta" class="text-xs text-slate-600"></div>
+        <p class="text-[11px] text-slate-400 pt-1">Mean kg/tree × trees/ha = kg/ha. t/ha = kg/ha ÷ 1,000. A counted tree is nuts × multiplier × NIS grams ÷ 1,000. The range is the mean ± 2 standard errors.</p>
+      </div>
+
+      <div class="card-surface p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1B4332] bg-[#D8F3DC] px-2.5 py-1 rounded-full">
+            <i data-lucide="sprout" class="w-3.5 h-3.5"></i>
+            <span id="yield-point-label">Sample Tree #1</span>
+          </span>
+          <button id="yield-edit-block-btn" type="button" class="tap-btn text-[#1B4332] hover:underline font-semibold text-xs px-1.5 py-1">Edit Block</button>
+        </div>
+        <p class="text-xs text-slate-600">Before harvest. Count nuts on the tree, or enter an estimate in kilograms per tree. Nuts on the ground stay in Assess drop.</p>
+
+        <div>
+          <div class="text-xs font-semibold text-slate-600 mb-1.5">How are you recording this tree?</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-yield-method-count" type="button" data-yield-method="count" class="yield-method tap-btn py-3 px-2 rounded-xl border text-sm font-bold">Count nuts</button>
+            <button id="btn-yield-method-estimate" type="button" data-yield-method="estimate" class="yield-method tap-btn py-3 px-2 rounded-xl border text-sm font-bold">Estimate kg/tree</button>
+          </div>
+        </div>
+
+        <div id="yield-count-fields" class="space-y-4">
+        <div>
+          <div class="text-xs font-semibold text-slate-600 mb-1.5">Canopy section counted</div>
+          <div id="yield-preset-group" class="grid grid-cols-2 gap-2">
+            <button type="button" data-preset="1" class="yield-preset tap-btn py-3 px-2 rounded-xl border text-sm font-bold">Whole tree<span class="block text-[11px] font-semibold">×1</span></button>
+            <button type="button" data-preset="1/2" class="yield-preset tap-btn py-3 px-2 rounded-xl border text-sm font-bold">Half<span class="block text-[11px] font-semibold">×2</span></button>
+            <button type="button" data-preset="1/3" class="yield-preset tap-btn py-3 px-2 rounded-xl border text-sm font-bold">One third<span class="block text-[11px] font-semibold">×3</span></button>
+            <button type="button" data-preset="1/4" class="yield-preset tap-btn py-3 px-2 rounded-xl border text-sm font-bold">One quarter<span class="block text-[11px] font-semibold">×4</span></button>
+          </div>
+          <button type="button" data-preset="custom" id="yield-preset-custom" class="yield-preset tap-btn mt-2 w-full py-2.5 rounded-xl border text-sm font-semibold">Custom fraction</button>
+          <div id="yield-custom-row" class="hidden mt-2">
+            <label for="yield-fraction-input" class="block text-xs font-semibold text-slate-600 mb-1">Fraction of canopy counted</label>
+            <input id="yield-fraction-input" type="text" inputmode="decimal" autocomplete="off" placeholder="1/4 or 0.25" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+          </div>
+        </div>
+
+        <div class="bg-[#F8F7F4] border border-[#E5E2D9] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Nuts in this section</div>
+              <div class="flex items-center gap-2 mt-1">
+                <input id="yield-count-input" type="number" min="0" step="1" value="0" inputmode="numeric" aria-label="Nuts counted on this tree" class="w-28 sm:w-32 text-4xl sm:text-5xl font-extrabold text-[#1B4332] bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-center focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+                <span class="text-sm font-medium text-slate-500">nuts</span>
+              </div>
+            </div>
+            <button id="btn-yield-zero" type="button" class="tap-btn px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-600 text-xs font-semibold">Zero</button>
+          </div>
+          <div id="yield-equivalent" class="text-sm font-bold text-[#1B4332]">0 counted ×1 = 0 nuts/tree</div>
+          <button id="btn-yield-plus-1" type="button" class="tap-btn w-full py-5 sm:py-6 rounded-2xl bg-[#1B4332] hover:bg-[#23533E] text-white font-extrabold text-2xl sm:text-3xl shadow-md flex items-center justify-center gap-2">
+            <i data-lucide="plus-circle" class="w-7 h-7"></i>
+            <span>+1 Nut</span>
+          </button>
+          <div class="grid grid-cols-4 gap-2">
+            <button id="btn-yield-minus-1" type="button" class="tap-btn py-3 rounded-xl bg-white border border-slate-300 font-bold text-base">−1</button>
+            <button id="btn-yield-plus-5" type="button" class="tap-btn py-3 rounded-xl bg-[#D8F3DC] text-[#1B4332] font-bold text-base">+5</button>
+            <button id="btn-yield-plus-10" type="button" class="tap-btn py-3 rounded-xl bg-[#D8F3DC] text-[#1B4332] font-bold text-base">+10</button>
+            <button id="btn-yield-plus-50" type="button" class="tap-btn py-3 rounded-xl bg-[#D8F3DC] text-[#1B4332] font-bold text-base">+50</button>
+          </div>
+        </div>
+        </div>
+
+        <div id="yield-estimate-fields" class="hidden space-y-2">
+          <label for="yield-kg-input" class="block text-xs font-semibold text-slate-600">Kilograms per tree</label>
+          <input id="yield-kg-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 2.50" aria-label="Estimated kilograms per tree" class="w-full px-3 py-3 text-2xl font-extrabold text-[#1B4332] rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+          <p class="text-[11px] text-slate-500">No nut count. This kilogram figure is used as entered.</p>
+        </div>
+        <p id="yield-error" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5" role="alert"></p>
+
+        <div>
+          <label for="yield-note-input" class="block text-xs font-semibold text-slate-600 mb-1.5">Note (optional)</label>
+          <input id="yield-note-input" type="text" placeholder="Optional note (e.g. Row 4, north side)" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+        </div>
+        <div id="yield-gps-slot"></div>
+
+        <button id="btn-log-yield" type="button" class="tap-btn w-full py-3.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white font-bold text-base shadow-sm">Log Sample Tree</button>
+      </div>
+
+      <div class="card-surface overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold text-slate-800">Sample trees</h2>
+            <span id="yield-trees-badge" class="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0</span>
+          </div>
+          <button id="btn-clear-yield" type="button" class="tap-btn text-xs font-semibold text-red-600">Clear All</button>
+        </div>
+        <div id="yield-trees-list" class="divide-y divide-slate-100"></div>
+      </div>
+
+      <div id="yield-total-crop" class="hidden"></div>
+    </section>
+
+    <!-- ==================== TAB 2: BLOCKS & SETUP ==================== -->
+    <section id="view-blocks" class="hidden space-y-4">
+      <!-- Orchard Rollup Banner -->
+      <div class="card-surface p-4 bg-[#1B4332] text-white border-none">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-[#95D5B2]">Orchard-Wide Rollup</h2>
+            <p class="text-xs text-[#D8F3DC]">Combined estimated yield loss across all tracked blocks</p>
+          </div>
+          <button id="blocks-add-btn" type="button" class="tap-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-bold">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Add Block</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="bg-white/10 rounded-xl p-2.5">
+            <div class="text-[11px] text-[#B7E4C7]">Total Area</div>
+            <div id="rollup-ha" class="text-xl font-extrabold mt-0.5">0.0 ha</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-2.5">
+            <div class="text-[11px] text-[#B7E4C7]">Sample Points</div>
+            <div id="rollup-samples" class="text-xl font-extrabold mt-0.5">0</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-2.5">
+            <div class="text-[11px] text-[#B7E4C7]">Total Loss (kg)</div>
+            <div id="rollup-kg" class="text-xl font-extrabold mt-0.5">0 kg</div>
+          </div>
+          <div class="bg-[#D97706]/30 border border-[#FBBF24]/40 rounded-xl p-2.5">
+            <div class="text-[11px] text-[#FDE68A]">Total Loss (t)</div>
+            <div id="rollup-tonnes" class="text-xl font-extrabold text-[#FDE68A] mt-0.5">0.00 t</div>
+          </div>
+        </div>
+        <div id="rollup-yield" class="hidden mt-3 text-sm font-semibold text-[#D8F3DC]"></div>
+      </div>
+
+      <!-- Block Cards List -->
+      <div id="blocks-list-container" class="space-y-3">
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: WORKING OUT (MATH) ==================== -->
+    <section id="view-math" class="hidden space-y-4">
+      <div id="math-drop-card" class="card-surface p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Step-by-Step Yield Loss Working Out</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Live numbers for <span id="math-block-name" class="font-semibold text-[#1B4332]"></span></p>
+          </div>
+          <button id="btn-load-example-check" type="button" class="tap-btn text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-[#D8F3DC] text-[#1B4332] hover:bg-[#B7E4C7]">
+            View 8 ha A203 Example
+          </button>
+        </div>
+
+        <div id="math-steps-container" class="space-y-3">
+        </div>
+      </div>
+
+      <div id="math-yield-card" class="hidden card-surface p-4 sm:p-5 space-y-4">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-base font-bold text-slate-900">On-tree yield working out</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Before harvest. Same trees/ha and NIS weight as drop. <span id="yield-math-block-name" class="font-semibold text-[#1B4332]"></span></p>
+        </div>
+        <div id="yield-steps-container" class="space-y-3"></div>
+      </div>
+
+      <!-- What-If Nut Weight Sensitivity -->
+      <div class="card-surface p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Nut Weight Sensitivity Check</h3>
+            <p id="whatif-blurb" class="text-xs text-slate-500">Test how average NIS nut weight affects total tonnes lost for this block</p>
+          </div>
+          <button id="btn-apply-whatif" type="button" class="tap-btn text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#1B4332] text-white hover:bg-[#23533E]">
+            Apply Weight to Block
+          </button>
+        </div>
+
+        <div class="bg-[#F8F7F4] rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between text-sm">
+            <label for="whatif-weight-slider" class="font-semibold text-slate-700">Assumed Avg Nut Weight (NIS):</label>
+            <span id="whatif-weight-display" class="font-extrabold text-[#1B4332]">5.00 g</span>
+          </div>
+          <input id="whatif-weight-slider" type="range" min="3.5" max="8.5" step="0.05" value="5.0" class="w-full accent-[#1B4332] cursor-pointer" />
+          <div class="flex justify-between text-[11px] text-slate-400 font-medium">
+            <span>3.5 g (small)</span>
+            <span>4.75 g (Daddow)</span>
+            <span>6.0 g (mid)</span>
+            <span>8.5 g (large)</span>
+          </div>
+          <div id="whatif-drop-results" class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200">
+            <div>
+              <div class="text-[11px] text-slate-500">Simulated Loss / ha</div>
+              <div id="whatif-loss-ha" class="text-lg font-bold text-slate-900">0 kg/ha</div>
+            </div>
+            <div>
+              <div class="text-[11px] text-slate-500">Simulated Block Total</div>
+              <div id="whatif-loss-tonnes" class="text-lg font-extrabold text-[#B45309]">0.00 tonnes</div>
+            </div>
+          </div>
+          <div id="whatif-yield-results" class="hidden grid grid-cols-2 gap-2 pt-2 border-t border-slate-200">
+            <div>
+              <div class="text-[11px] text-slate-500">Simulated on-tree</div>
+              <div id="whatif-yield-tha" class="text-lg font-bold text-slate-900">—</div>
+            </div>
+            <div>
+              <div class="text-[11px] text-slate-500">Simulated block yield</div>
+              <div id="whatif-yield-tonnes" class="text-lg font-extrabold text-[#1B4332]">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: SUMMARY & EXPORT ==================== -->
+    <section id="view-summary" class="hidden space-y-4">
+      <div id="summary-total-crop" class="hidden space-y-3"></div>
+      <div id="summary-drop" class="space-y-4">
+      <!-- Chart Card -->
+      <div class="card-surface p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Nuts Counted per Sample Point</h2>
+            <p id="chart-subtitle" class="text-xs text-slate-500">Spot variation across the active block</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs font-medium text-slate-600">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#2D6A4F] inline-block"></span>Sample Count</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-[#D97706] inline-block"></span>Block Avg</span>
+          </div>
+        </div>
+        <div class="relative h-64 w-full">
+          <canvas id="samples-chart"></canvas>
+        </div>
+        <div id="summary-stats-row" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100">
+        </div>
+      </div>
+
+      <!-- All Blocks Comparison Table -->
+      <div class="card-surface overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900">Block-by-Block Totals</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-[#F8F7F4] text-slate-600 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2.5">Block</th>
+                <th class="px-3 py-2.5">Method</th>
+                <th class="px-3 py-2.5 text-right">Trees/ha</th>
+                <th class="px-3 py-2.5 text-right">Area (ha)</th>
+                <th class="px-3 py-2.5 text-right">Spots</th>
+                <th class="px-3 py-2.5 text-right">kg/ha</th>
+                <th class="px-3 py-2.5 text-right">Total (t)</th>
+              </tr>
+            </thead>
+            <tbody id="summary-blocks-tbody" class="divide-y divide-slate-100">
+            </tbody>
+          </table>
+        </div>
+      </div>
+      </div>
+
+      <div id="summary-yield" class="hidden space-y-4">
+        <div id="summary-yield-result"></div>
+        <div class="card-surface overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100">
+            <h2 class="text-sm font-bold text-slate-900">On-tree yield by block</h2>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-[#F8F7F4] text-slate-600 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2.5">Block</th>
+                  <th class="px-3 py-2.5 text-right">n</th>
+                  <th class="px-3 py-2.5 text-right">kg/tree</th>
+                  <th class="px-3 py-2.5 text-right">kg/ha</th>
+                  <th class="px-3 py-2.5 text-right">Nuts/tree</th>
+                  <th class="px-3 py-2.5 text-right">t/ha</th>
+                  <th class="px-3 py-2.5 text-right">Range</th>
+                  <th class="px-3 py-2.5 text-right">Block t</th>
+                </tr>
+              </thead>
+              <tbody id="yield-summary-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card-surface p-4 sm:p-5 space-y-3">
+          <h2 class="text-sm font-bold text-slate-900">Nuts per sample tree</h2>
+          <p id="yield-chart-subtitle" class="text-xs text-slate-500">Whole-tree equivalents for the active block</p>
+          <div class="relative h-64 w-full">
+            <canvas id="yield-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Export & Field Report Actions -->
+      <div class="card-surface p-4 sm:p-5 space-y-3">
+        <h2 class="text-sm font-bold text-slate-900">Export &amp; Share Field Data</h2>
+        <p class="text-xs text-slate-500">Download a spreadsheet-ready CSV of all logged sample points or copy a clean text summary for SMS/email.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="btn-export-csv" type="button" class="tap-btn py-3 px-4 rounded-xl bg-[#1B4332] hover:bg-[#23533E] text-white font-semibold text-sm flex items-center justify-center gap-2">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Download CSV (All Blocks)</span>
+          </button>
+          <button id="btn-copy-report" type="button" class="tap-btn py-3 px-4 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-semibold text-sm flex items-center justify-center gap-2">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>Copy Field Report</span>
+          </button>
+          <button id="btn-save-backup" type="button" class="tap-btn py-2.5 px-4 rounded-xl bg-[#F8F7F4] border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Save Backup File (.json)</span>
+          </button>
+          <button id="btn-load-backup" type="button" class="tap-btn py-2.5 px-4 rounded-xl bg-[#F8F7F4] border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span>Restore Backup (.json)</span>
+          </button>
+          <input id="backup-file-input" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== BLOCK CREATE / EDIT MODAL ==================== -->
+  <div id="block-modal" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center bg-black/50 p-3 overflow-y-auto overscroll-contain" style="-webkit-overflow-scrolling:touch;touch-action:pan-y;scroll-padding-bottom:6rem">
+    <div class="bg-white rounded-2xl max-w-md w-full my-2 shadow-xl border border-slate-200">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="block-modal-title" class="text-base font-bold text-slate-900">Add Orchard Block</h3>
+        <button id="block-modal-close" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="block-form" novalidate class="p-5 pb-3 space-y-3.5">
+        <input type="hidden" id="form-block-id" />
+
+        <div>
+          <label for="form-block-name" class="block text-xs font-semibold text-slate-700 mb-1">Block Name</label>
+          <input id="form-block-name" type="text" required placeholder="e.g. Block 4 – North Ridge" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="form-cultivar" class="block text-xs font-semibold text-slate-700 mb-1">Cultivar</label>
+            <select id="form-cultivar" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]">
+              <option value="A203">A203</option>
+              <option value="741">741 (HAES 741)</option>
+              <option value="Daddow">Daddow</option>
+              <option value="MCT1">MCT1</option>
+              <option value="816">816</option>
+              <option value="A4">A4</option>
+              <option value="344">344</option>
+              <option value="842">842</option>
+              <option value="Custom">Custom / Mixed</option>
+            </select>
+          </div>
+          <div>
+            <label for="form-area-ha" class="block text-xs font-semibold text-slate-700 mb-1">Block Area (ha)</label>
+            <input id="form-area-ha" type="number" min="0.1" step="0.1" required value="5.0" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+          </div>
+        </div>
+
+        <!-- Calculation Method Selector -->
+        <div class="bg-[#F8F7F4] border border-[#E5E2D9] rounded-xl p-3 space-y-2.5">
+          <div>
+            <label for="form-calc-method" class="block text-xs font-bold text-[#1B4332] mb-1">Sampling &amp; Scaling Method</label>
+            <select id="form-calc-method" class="w-full px-3 py-2 text-sm font-medium rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]">
+              <option value="under_canopy">Under-Canopy Quadrat (uses Spacing &amp; Canopy Width)</option>
+              <option value="per_tree">Per-Tree Count (uses Trees/ha from Spacing)</option>
+              <option value="whole_floor">Whole-Floor Transect Quadrat (full 10,000 m²/ha)</option>
+            </select>
+            <p id="form-method-help" class="text-[11px] text-slate-500 mt-1"></p>
+          </div>
+
+          <!-- Row x Tree Spacing & Canopy Width -->
+          <div id="form-spacing-section" class="space-y-2.5 pt-2 border-t border-slate-200">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="form-row-spacing" class="block text-xs font-semibold text-slate-700 mb-1">Row Spacing (m)</label>
+                <input id="form-row-spacing" type="number" min="1.0" max="25.0" step="0.5" value="8.0" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+              </div>
+              <div>
+                <label for="form-tree-spacing" class="block text-xs font-semibold text-slate-700 mb-1">Tree Spacing (m)</label>
+                <input id="form-tree-spacing" type="number" min="1.0" max="20.0" step="0.5" value="4.0" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+              </div>
+            </div>
+
+            <div id="form-canopy-width-wrap">
+              <label for="form-canopy-width" class="block text-xs font-semibold text-slate-700 mb-1">Canopy Strip Width (m)</label>
+              <input id="form-canopy-width" type="number" min="0.5" max="20.0" step="0.25" value="4.0" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+              <p class="text-[11px] text-slate-500 mt-0.5">Drip-line width along the row (excludes bare inter-row wheel tracks)</p>
+            </div>
+
+            <div id="form-spacing-preview" class="text-xs font-semibold text-[#1B4332] bg-[#D8F3DC]/70 px-3 py-2 rounded-lg flex flex-wrap items-center justify-between gap-1">
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="form-nut-weight" class="block text-xs font-semibold text-slate-700 mb-1">Avg Nut Weight (g NIS)</label>
+            <input id="form-nut-weight" type="number" min="1.0" max="20.0" step="0.05" required value="5.0" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+            <p class="text-[11px] text-slate-400 mt-0.5">Adjust to your processor/block avg</p>
+          </div>
+          <div id="form-quadrat-wrap">
+            <label for="form-quadrat-m2" class="block text-xs font-semibold text-slate-700 mb-1">Quadrat Area (m²)</label>
+            <input id="form-quadrat-m2" type="number" min="0.05" max="50" step="0.05" required value="1.0" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+            <p class="text-[11px] text-slate-400 mt-0.5">0.5×0.5m = 0.25 • 1×1m = 1.0 • 2×2m = 4.0</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="form-target-spots" class="block text-xs font-semibold text-slate-700 mb-1">Target Sample Points</label>
+            <input id="form-target-spots" type="number" min="1" max="200" step="1" required value="15" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+          </div>
+          <div>
+            <label for="form-price-kg" class="block text-xs font-semibold text-slate-700 mb-1">Est. NIS Price ($/kg)</label>
+            <input id="form-price-kg" type="number" min="0" step="0.10" value="0" placeholder="Optional" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
+            <p class="text-[11px] text-slate-400 mt-0.5">Optional, for $ impact</p>
+          </div>
+        </div>
+
+        <div>
+          <label for="form-sampling-mode" class="block text-xs font-semibold text-slate-700 mb-1">Default Tree Side Mode</label>
+          <select id="form-sampling-mode" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]">
+            <option value="Both">All around trunk (Both sides)</option>
+            <option value="Alternate">One side — auto-alternate Left / Right</option>
+          </select>
+        </div>
+
+        <div class="sticky bottom-0 -mx-5 px-5 py-3 bg-white flex items-center justify-end gap-2 border-t border-slate-100" style="padding-bottom:max(1rem,calc(env(safe-area-inset-bottom) + 0.5rem))">
+          <button id="block-modal-cancel" type="button" class="tap-btn px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">
+            Cancel
+          </button>
+          <button type="submit" class="tap-btn px-4 py-2 rounded-xl bg-[#1B4332] hover:bg-[#23533E] text-white text-sm font-bold">
+            Save Block
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRMATION MODAL ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-[60] hidden items-start sm:items-center justify-center bg-black/50 p-4 overflow-y-auto overscroll-contain" style="-webkit-overflow-scrolling:touch;touch-action:pan-y">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold text-slate-900">Confirm Action</h3>
+      <p id="confirm-message" class="text-sm text-slate-600"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="confirm-cancel-btn" type="button" class="tap-btn px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">Cancel</button>
+        <button id="confirm-ok-btn" type="button" class="tap-btn px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none hidden">
+    <div id="toast-pill" class="toast-enter bg-[#1C2420] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+      <i data-lucide="check" class="w-4 h-4 text-[#95D5B2]"></i>
+      <span id="toast-text">Saved</span>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      STORAGE_KEY,
+      CANOPY_PRESETS,
+      CULTIVAR_DEFAULTS,
+      METHOD_LABELS,
+      METHOD_SHORT,
+      computeSpacingStats,
+      computeBlockMetrics,
+      computeYieldMetrics,
+      combineCrop,
+      equivalentNuts,
+      treeMethod,
+      treeKg,
+      formatMultiplier,
+      parseCanopyFraction,
+      migrateBlock,
+      loadStoredState,
+      buildCsv,
+      buildFieldReport
+    } from './model.js';
+
+    (function () {
+      'use strict';
+
+      function createDefaultState() {
+        return {
+          schemaVersion: 3,
+          assessMode: null,
+          activeTab: 'count',
+          activeBlockId: 'blk-a203-example',
+          currentCount: 0,
+          currentSide: 'Both',
+          currentGps: null,
+          yieldCount: 0,
+          yieldPreset: '1',
+          yieldFraction: 1,
+          yieldMultiplier: 1,
+          blocks: [
+            {
+              id: 'blk-a203-example',
+              name: 'Block A – A203 (Under-Canopy 8×4m)',
+              cultivar: 'A203',
+              areaHa: 8.0,
+              calcMethod: 'under_canopy',
+              rowSpacingM: 8.0,
+              treeSpacingM: 4.0,
+              canopyWidthM: 4.0,
+              quadratM2: 1.0,
+              nutWeightG: 5.0,
+              targetSpots: 15,
+              pricePerKg: 0,
+              samplingMode: 'Both',
+              yieldTrees: [],
+              samples: [
+                { id: 's1', count: 9, side: 'Both', note: 'Row 1, Tree 4', time: '08:12' },
+                { id: 's2', count: 12, side: 'Both', note: 'Row 1, Tree 14', time: '08:16' },
+                { id: 's3', count: 8, side: 'Both', note: 'Row 2, Tree 8', time: '08:21' },
+                { id: 's4', count: 11, side: 'Both', note: 'Row 2, Tree 19', time: '08:25' },
+                { id: 's5', count: 10, side: 'Both', note: 'Row 3, Tree 6', time: '08:29' },
+                { id: 's6', count: 14, side: 'Both', note: 'Row 3, Tree 16 (wind edge)', time: '08:34' },
+                { id: 's7', count: 7, side: 'Both', note: 'Row 4, Tree 5', time: '08:39' },
+                { id: 's8', count: 10, side: 'Both', note: 'Row 4, Tree 15', time: '08:43' },
+                { id: 's9', count: 11, side: 'Both', note: 'Row 5, Tree 9', time: '08:48' },
+                { id: 's10', count: 9, side: 'Both', note: 'Row 5, Tree 20', time: '08:52' },
+                { id: 's11', count: 13, side: 'Both', note: 'Row 6, Tree 7', time: '08:57' },
+                { id: 's12', count: 8, side: 'Both', note: 'Row 6, Tree 18', time: '09:01' },
+                { id: 's13', count: 10, side: 'Both', note: 'Row 7, Tree 10', time: '09:05' },
+                { id: 's14', count: 9, side: 'Both', note: 'Row 8, Tree 4', time: '09:10' },
+                { id: 's15', count: 9, side: 'Both', note: 'Row 8, Tree 15', time: '09:14' }
+              ]
+            },
+            {
+              id: 'blk-741-ready',
+              name: 'Block B – 741 (Per-Tree 8×4m)',
+              cultivar: '741',
+              areaHa: 5.0,
+              calcMethod: 'per_tree',
+              rowSpacingM: 8.0,
+              treeSpacingM: 4.0,
+              canopyWidthM: 4.0,
+              quadratM2: 1.0,
+              nutWeightG: 6.0,
+              targetSpots: 15,
+              pricePerKg: 0,
+              samplingMode: 'Alternate',
+              yieldTrees: [],
+              samples: []
+            },
+            {
+              id: 'blk-daddow-ready',
+              name: 'Block C – Daddow (10×5m)',
+              cultivar: 'Daddow',
+              areaHa: 5.0,
+              calcMethod: 'under_canopy',
+              rowSpacingM: 10.0,
+              treeSpacingM: 5.0,
+              canopyWidthM: 4.0,
+              quadratM2: 1.0,
+              nutWeightG: 4.75,
+              targetSpots: 15,
+              pricePerKg: 0,
+              samplingMode: 'Alternate',
+              yieldTrees: [],
+              samples: []
+            }
+          ]
+        };
+      }
+
+      let state = loadState();
+      let samplesChart = null;
+      let yieldChart = null;
+      let pendingConfirmCallback = null;
+      let toastTimer = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const loaded = loadStoredState(JSON.parse(raw));
+            if (loaded) return loaded;
+          }
+        } catch (e) {
+          // Storage unavailable in sandboxed iframe; fall back to in-memory state
+        }
+        return createDefaultState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage errors in restricted contexts
+        }
+      }
+
+      function getActiveBlock() {
+        let blk = state.blocks.find(b => b.id === state.activeBlockId);
+        if (!blk && state.blocks.length > 0) {
+          blk = state.blocks[0];
+          state.activeBlockId = blk.id;
+        }
+        return blk;
+      }
+
+      function formatQuadrat(q) {
+        const val = Number(q) || 1.0;
+        return Math.round(val * 100) % 10 !== 0 ? formatNum(val, 2) : formatNum(val, 1);
+      }
+
+      function formatNum(n, decimals = 0) {
+        if (!Number.isFinite(n)) return '0';
+        return n.toLocaleString('en-AU', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+      }
+
+      function formatT(n) {
+        if (n == null || !Number.isFinite(Number(n))) return '—';
+        const value = Number(n);
+        const abs = Math.abs(value);
+        const digits = abs > 0 && abs < 1 ? 3 : 2;
+        return formatNum(value, digits);
+      }
+
+      function showToast(msg) {
+        const container = document.getElementById('toast-container');
+        const text = document.getElementById('toast-text');
+        text.textContent = msg;
+        container.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          container.classList.add('hidden');
+        }, 2200);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        pendingConfirmCallback = onConfirm;
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirm() {
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        pendingConfirmCallback = null;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getNextSuggestedSide(block) {
+        if (block.samplingMode === 'Both') return 'Both';
+        if (block.samples.length === 0) return 'Left';
+        const lastSide = block.samples[block.samples.length - 1].side;
+        return lastSide === 'Left' ? 'Right' : 'Left';
+      }
+
+      // ==================== RENDERING ====================
+
+      function renderHeader() {
+        const select = document.getElementById('active-block-select');
+        const active = getActiveBlock();
+        const sp = computeSpacingStats(active.rowSpacingM, active.treeSpacingM, active.canopyWidthM);
+
+        select.innerHTML = state.blocks.map(b =>
+          `<option value="${escapeHtml(b.id)}" ${b.id === active.id ? 'selected' : ''}>${escapeHtml(b.name)}</option>`
+        ).join('');
+
+        const meta = document.getElementById('header-block-meta');
+        const spacingChip = (state.assessMode === 'yield' || active.calcMethod !== 'whole_floor')
+          ? `<span>•</span><span>${formatNum(sp.treesPerHa, state.assessMode === 'yield' ? 1 : 0)} trees/ha</span>`
+          : '';
+
+        meta.innerHTML = `
+          <span class="bg-white/10 px-2 py-0.5 rounded">${escapeHtml(active.cultivar)}</span>
+          <span class="bg-[#2D6A4F] px-2 py-0.5 rounded text-[#D8F3DC]">${escapeHtml(METHOD_SHORT[active.calcMethod] || 'Under-Canopy')}</span>
+          <span>${formatNum(active.areaHa, 1)} ha</span>
+          ${spacingChip}
+          <span>•</span>
+          <span>${formatNum(active.nutWeightG, 2)} g NIS</span>
+        `;
+      }
+
+      function renderTabs() {
+        const choosing = state.assessMode !== 'drop' && state.assessMode !== 'yield';
+        const yieldMode = state.assessMode === 'yield';
+        document.getElementById('view-start').classList.toggle('hidden', !choosing);
+        document.getElementById('mode-nav').classList.toggle('hidden', choosing);
+        document.getElementById('btn-change-mode').classList.toggle('hidden', choosing);
+        const subtitle = document.getElementById('header-subtitle');
+        subtitle.textContent = choosing
+          ? 'Choose drop or on-tree yield'
+          : yieldMode
+            ? 'On-tree yield before harvest'
+            : 'In-Field Nut Drop & Yield Loss';
+        const countLabel = document.querySelector('#mode-nav [data-tab="count"] span');
+        if (countLabel) countLabel.textContent = yieldMode ? 'Trees' : 'Count';
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const isCurrent = !choosing && btn.dataset.tab === state.activeTab;
+          btn.classList.toggle('tab-active', isCurrent);
+          btn.classList.toggle('tab-inactive', !isCurrent);
+          btn.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
+        });
+
+        const show = (id, on) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', !on);
+        };
+        if (choosing) {
+          ['view-count', 'view-yield', 'view-blocks', 'view-math', 'view-summary'].forEach(id => show(id, false));
+          return;
+        }
+        const tab = state.activeTab || 'count';
+        show('view-count', tab === 'count' && !yieldMode);
+        show('view-yield', tab === 'count' && yieldMode);
+        show('view-blocks', tab === 'blocks');
+        show('view-math', tab === 'math');
+        show('view-summary', tab === 'summary');
+        show('math-drop-card', !yieldMode);
+        show('math-yield-card', yieldMode);
+        show('summary-drop', !yieldMode);
+        show('summary-yield', yieldMode);
+      }
+
+      function placeGpsPanel(slotId) {
+        const panel = document.getElementById('gps-panel');
+        const slot = document.getElementById(slotId);
+        if (panel && slot && panel.parentElement !== slot) slot.appendChild(panel);
+      }
+
+      function gpsMapsLink(gps) {
+        if (!gps) return '';
+        const lat = Number(gps.lat);
+        const lng = Number(gps.lng);
+        const acc = gps.accuracyM ? ` (±${Math.round(gps.accuracyM)}m)` : '';
+        const href = `https://www.google.com/maps?q=${encodeURIComponent(lat + ',' + lng)}`;
+        return `<div class="mt-0.5"><a href="${href}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-[#1B4332] bg-[#D8F3DC]/80 hover:bg-[#B7E4C7] px-1.5 py-0.5 rounded"><i data-lucide="map-pin" class="w-3 h-3"></i>${lat.toFixed(5)}, ${lng.toFixed(5)}${acc}</a></div>`;
+      }
+
+      function renderCountView() {
+        placeGpsPanel('drop-gps-slot');
+        const block = getActiveBlock();
+        const m = computeBlockMetrics(block);
+
+        // KPIs
+        document.getElementById('kpi-samples').textContent = m.sampleCount;
+        document.getElementById('kpi-samples-target').textContent = `/ ${block.targetSpots || 15}`;
+        const pct = Math.min(100, Math.round((m.sampleCount / Math.max(1, block.targetSpots || 15)) * 100));
+        document.getElementById('kpi-progress-bar').style.width = pct + '%';
+
+        if (m.method === 'per_tree') {
+          document.getElementById('kpi-density-label').textContent = 'Avg per Tree';
+          document.getElementById('kpi-density').textContent = formatNum(m.avgNutsPerTree, 1);
+          document.getElementById('kpi-density-unit').textContent = 'nuts/tree';
+          document.getElementById('kpi-total-nuts').textContent = `${formatNum(m.totalNuts)} raw nuts logged`;
+          document.getElementById('kpi-mass-m2').textContent = `${formatNum(m.lossPerTreeKg, 2)} kg/tree × ${formatNum(m.spacing.treesPerHa, 0)}/ha`;
+        } else {
+          document.getElementById('kpi-density-label').textContent = m.method === 'under_canopy' ? 'Canopy Density' : 'Avg Density';
+          document.getElementById('kpi-density').textContent = formatNum(m.nutsPerM2, 1);
+          document.getElementById('kpi-density-unit').textContent = 'nuts/m²';
+          document.getElementById('kpi-total-nuts').textContent = `${formatNum(m.totalNuts)} nuts counted`;
+          if (m.method === 'under_canopy') {
+            document.getElementById('kpi-mass-m2').textContent = `${formatNum(m.massPerM2G, 1)} g/m² × ${formatNum(m.spacing.canopyCoverPct, 0)}% cover`;
+          } else {
+            document.getElementById('kpi-mass-m2').textContent = `${formatNum(m.massPerM2G, 1)} g/m² NIS`;
+          }
+        }
+
+        document.getElementById('kpi-loss-ha').textContent = formatNum(m.lossPerHaKg, 0);
+        document.getElementById('kpi-loss-tonnes').textContent = formatNum(m.totalLossTonnes, 2);
+
+        const detailEl = document.getElementById('kpi-loss-detail');
+        if (m.pricePerKg > 0) {
+          detailEl.textContent = `${formatNum(m.totalLossKg, 0)} kg • ~$${formatNum(m.estValueAud, 0)}`;
+        } else {
+          detailEl.textContent = `${formatNum(m.totalLossKg, 0)} kg total`;
+        }
+
+        // Counter card labels
+        document.getElementById('current-point-label').textContent =
+          m.method === 'per_tree' ? `Sample Tree #${m.sampleCount + 1}` : `Sample Point #${m.sampleCount + 1}`;
+
+        const reminderEl = document.getElementById('quadrat-reminder');
+        const promptLabel = document.getElementById('counter-prompt-label');
+        if (m.method === 'per_tree') {
+          reminderEl.textContent = `Per-Tree • ${formatNum(m.spacing.treesPerHa, 0)} trees/ha (${m.spacing.rowM}×${m.spacing.treeM}m)`;
+          promptLabel.textContent = state.currentSide === 'Both' ? 'Nuts Under This Tree (Both Sides)' : `Nuts on ${state.currentSide} Side (×2 full tree)`;
+        } else if (m.method === 'under_canopy') {
+          reminderEl.textContent = `${formatQuadrat(block.quadratM2)} m² under-canopy • ${formatNum(m.spacing.canopyCoverPct, 0)}% cover`;
+          promptLabel.textContent = 'Nuts in this Under-Canopy Quadrat';
+        } else {
+          reminderEl.textContent = `${formatQuadrat(block.quadratM2)} m² whole-floor quadrat`;
+          promptLabel.textContent = 'Nuts in this Quadrat';
+        }
+
+        document.getElementById('live-count-input').value = state.currentCount;
+        renderGpsStatus();
+
+        // Side buttons
+        document.querySelectorAll('.side-btn').forEach(btn => {
+          const selected = btn.dataset.side === state.currentSide;
+          if (selected) {
+            btn.className = 'side-btn tap-btn py-2 px-2 rounded-lg text-xs font-bold border border-[#1B4332] bg-[#1B4332] text-white transition-colors';
+          } else {
+            btn.className = 'side-btn tap-btn py-2 px-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition-colors';
+          }
+        });
+
+        const sideHint = document.getElementById('side-hint');
+        if (m.method === 'per_tree' && (state.currentSide === 'Left' || state.currentSide === 'Right')) {
+          sideHint.textContent = 'Single-side count is automatically ×2 to estimate full-tree drop.';
+        } else if (block.samplingMode === 'Alternate') {
+          sideHint.textContent = 'Auto-alternates Left/Right after each log to balance wind drop.';
+        } else {
+          sideHint.textContent = 'Counting all around the trunk (both sides).';
+        }
+
+        // Logged samples list
+        document.getElementById('samples-count-badge').textContent = m.sampleCount;
+        const balanceBadge = document.getElementById('side-balance-badge');
+        if (m.leftCount > 0 || m.rightCount > 0) {
+          balanceBadge.textContent = `L: ${m.leftCount} | R: ${m.rightCount}`;
+        } else {
+          balanceBadge.textContent = '';
+        }
+
+        const listEl = document.getElementById('samples-list-container');
+        if (block.samples.length === 0) {
+          listEl.innerHTML = `
+            <div class="p-6 text-center text-slate-400 text-sm">
+              No sample points logged in this block yet. Tap <strong>+1 Nut</strong> above and log your first ${m.method === 'per_tree' ? 'tree' : 'quadrat'}.
+            </div>
+          `;
+        } else {
+          const reversed = [...block.samples].map((s, idx) => ({ ...s, num: idx + 1 })).reverse();
+          listEl.innerHTML = reversed.map(item => {
+            const isHalfTree = m.method === 'per_tree' && (item.side === 'Left' || item.side === 'Right');
+            return `
+            <div class="px-4 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-7 h-7 rounded-lg bg-[#ECEAE3] text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">#${item.num}</span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-extrabold text-slate-900">${item.count} nuts</span>
+                    ${isHalfTree ? `<span class="text-[11px] font-semibold text-[#B45309] bg-amber-50 px-1.5 py-0.5 rounded">×2 = ${item.count * 2}/tree</span>` : ''}
+                    <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded ${
+                      item.side === 'Left' ? 'bg-blue-50 text-blue-700' :
+                      item.side === 'Right' ? 'bg-amber-50 text-amber-800' :
+                      'bg-emerald-50 text-emerald-800'
+                    }">${escapeHtml(item.side)}</span>
+                    <span class="text-[11px] text-slate-400">${escapeHtml(item.time || '')}</span>
+                  </div>
+                  ${gpsMapsLink(item.gps)}
+                  ${item.note ? `<div class="text-xs text-slate-500 truncate">${escapeHtml(item.note)}</div>` : ''}
+                </div>
+              </div>
+              <button type="button" data-delete-sample="${escapeHtml(item.id)}" class="delete-sample-btn tap-btn p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Remove sample point">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          `;
+          }).join('');
+        }
+      }
+
+      function renderBlocksView() {
+        let totalHa = 0;
+        let totalSamples = 0;
+        let totalKg = 0;
+
+        state.blocks.forEach(b => {
+          const m = computeBlockMetrics(b);
+          totalHa += m.areaHa;
+          totalSamples += m.sampleCount;
+          totalKg += m.totalLossKg;
+        });
+
+        document.getElementById('rollup-ha').textContent = `${formatNum(totalHa, 1)} ha`;
+        document.getElementById('rollup-samples').textContent = formatNum(totalSamples);
+        document.getElementById('rollup-kg').textContent = `${formatNum(totalKg, 0)} kg`;
+        document.getElementById('rollup-tonnes').textContent = `${formatNum(totalKg / 1000, 2)} t`;
+        let yieldTonnes = 0;
+        let yieldBlocks = 0;
+        state.blocks.forEach(b => {
+          const y = computeYieldMetrics(b);
+          if (y.n > 0 && y.blockTonnes != null) {
+            yieldTonnes += y.blockTonnes;
+            yieldBlocks += 1;
+          }
+        });
+        const rollupYield = document.getElementById('rollup-yield');
+        if (yieldBlocks) {
+          rollupYield.classList.remove('hidden');
+          rollupYield.textContent = `On-tree yield ${formatT(yieldTonnes)} t from ${yieldBlocks} block${yieldBlocks === 1 ? '' : 's'} with a count`;
+        } else {
+          rollupYield.classList.add('hidden');
+          rollupYield.textContent = '';
+        }
+
+        const container = document.getElementById('blocks-list-container');
+        container.innerHTML = state.blocks.map(b => {
+          const m = computeBlockMetrics(b);
+          const yld = computeYieldMetrics(b);
+          const crop = combineCrop(m, yld);
+          const isActive = b.id === state.activeBlockId;
+          const sp = m.spacing;
+          const spacingSummary = m.method === 'whole_floor'
+            ? `${formatNum(b.quadratM2, 1)} m² whole-floor`
+            : m.method === 'per_tree'
+              ? `${sp.rowM}×${sp.treeM}m (${formatNum(sp.treesPerHa, 0)} trees/ha)`
+              : `${sp.rowM}×${sp.treeM}m (${formatNum(sp.treesPerHa, 0)}/ha • ${formatNum(sp.canopyCoverPct, 0)}% canopy)`;
+
+          return `
+            <div class="card-surface p-4 ${isActive ? 'ring-2 ring-[#1B4332] border-[#1B4332]' : ''}">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="text-base font-bold text-slate-900">${escapeHtml(b.name)}</h3>
+                    ${isActive ? '<span class="text-[11px] font-bold bg-[#D8F3DC] text-[#1B4332] px-2 py-0.5 rounded-full">Active</span>' : ''}
+                    <span class="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">${escapeHtml(METHOD_SHORT[m.method])}</span>
+                  </div>
+                  <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span class="font-semibold text-slate-700">${escapeHtml(b.cultivar)}</span>
+                    <span>•</span>
+                    <span>${formatNum(b.areaHa, 1)} ha</span>
+                    <span>•</span>
+                    <span>${formatNum(b.nutWeightG, 2)} g NIS</span>
+                    <span>•</span>
+                    <span>${spacingSummary}</span>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-lg font-extrabold text-[#B45309]">${formatNum(m.totalLossTonnes, 2)} t</div>
+                  <div class="text-xs text-slate-500">${formatNum(m.lossPerHaKg, 0)} kg/ha</div>
+                </div>
+              </div>
+
+              <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs text-slate-600">
+                  <span class="font-semibold">${m.sampleCount}</span> / ${b.targetSpots} spots •
+                  <span class="font-semibold">${formatNum(m.totalNuts)}</span> nuts (${
+                    m.method === 'per_tree'
+                      ? `${formatNum(m.avgNutsPerTree, 1)}/tree`
+                      : `${formatNum(m.nutsPerM2, 1)}/m²`
+                  })
+                  ${yld.n > 0 ? `<div class="mt-1 text-xs font-semibold text-[#1B4332]">On-tree ${formatT(yld.tPerHa)} t/ha${yld.tPerHaLow != null ? ` (${formatT(yld.tPerHaLow)}–${formatT(yld.tPerHaHigh)})` : ''} · n=${yld.n}</div>` : ''}
+                  ${crop && crop.dropPct != null ? `<div class="text-xs text-slate-600">Total crop ${formatT(crop.totalTonnes)} t · drop is ${formatNum(crop.dropPct, 1)}% of total</div>` : ''}
+                </div>
+                <div class="flex items-center gap-1.5">
+                  ${!isActive ? `<button type="button" data-select-block="${escapeHtml(b.id)}" class="select-block-btn tap-btn px-3 py-1.5 rounded-lg bg-[#1B4332] text-white text-xs font-semibold">Open</button>` : ''}
+                  <button type="button" data-edit-block="${escapeHtml(b.id)}" class="edit-block-btn tap-btn px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold">Edit</button>
+                  ${state.blocks.length > 1 ? `<button type="button" data-delete-block="${escapeHtml(b.id)}" class="delete-block-btn tap-btn px-2.5 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold">Delete</button>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderMathView() {
+        if (state.assessMode === 'yield') {
+          renderYieldMath();
+          syncNutWeightSlider();
+          return;
+        }
+        const block = getActiveBlock();
+        const m = computeBlockMetrics(block);
+        const sp = m.spacing;
+        document.getElementById('math-block-name').textContent = `${block.name} (${METHOD_LABELS[m.method]})`;
+
+        const container = document.getElementById('math-steps-container');
+        if (m.sampleCount === 0) {
+          container.innerHTML = `
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900">
+              <strong>No sample points logged in "${escapeHtml(block.name)}" yet.</strong> Log at least one sample point on the <em>Count</em> tab, or click <em>View 8 ha A203 Example</em> above to see the full step-by-step calculation.
+            </div>
+          `;
+        } else {
+          let steps = [];
+          if (m.method === 'under_canopy') {
+            steps = [
+              {
+                num: 1,
+                title: 'Trees per Hectare & Canopy Area',
+                formula: '10,000 ÷ (Row × Tree spacing) → Canopy m²/ha = Canopy Width × Tree Spacing × Trees/ha',
+                calc: `10,000 ÷ (${sp.rowM}m × ${sp.treeM}m) = ${formatNum(sp.treesPerHa, 1)} trees/ha  |  ${sp.canopyW}m strip ÷ ${sp.rowM}m row = ${formatNum(sp.canopyCoverPct, 0)}% cover`,
+                result: `${formatNum(sp.effectiveCanopyM2PerHa, 0)} m²/ha`
+              },
+              {
+                num: 2,
+                title: 'Average Under-Canopy Density',
+                formula: 'Total Nuts Counted ÷ (Sample Points × Quadrat Area)',
+                calc: `${formatNum(m.totalNuts)} nuts ÷ (${m.sampleCount} × ${formatNum(m.quadratM2, 2)} m²)`,
+                result: `${formatNum(m.nutsPerM2, 2)} nuts/m²`
+              },
+              {
+                num: 3,
+                title: 'Mass Lost per Square Metre of Canopy',
+                formula: 'Under-Canopy Density × Average Nut Weight (NIS)',
+                calc: `${formatNum(m.nutsPerM2, 2)} nuts/m² × ${formatNum(m.nutWeightG, 2)} g`,
+                result: `${formatNum(m.massPerM2G, 2)} g/m²`
+              },
+              {
+                num: 4,
+                title: 'Yield Loss per Hectare (Canopy-Adjusted)',
+                formula: '(Mass per m² × Effective Canopy m²/ha) ÷ 1,000 g/kg',
+                calc: `(${formatNum(m.massPerM2G, 2)} g × ${formatNum(sp.effectiveCanopyM2PerHa, 0)} m²) ÷ 1,000`,
+                result: `${formatNum(m.lossPerHaKg, 1)} kg/ha`
+              },
+              {
+                num: 5,
+                title: 'Total Block Yield Loss',
+                formula: 'Loss per Hectare × Block Area (ha)',
+                calc: `${formatNum(m.lossPerHaKg, 1)} kg/ha × ${formatNum(m.areaHa, 2)} ha = ${formatNum(m.totalLossKg, 0)} kg`,
+                result: `${formatNum(m.totalLossTonnes, 2)} tonnes`,
+                highlight: true
+              }
+            ];
+          } else if (m.method === 'per_tree') {
+            const halfNote = m.singleSideDoubledCount > 0 ? ` (${m.singleSideDoubledCount} single-side spots ×2)` : '';
+            steps = [
+              {
+                num: 1,
+                title: 'Trees per Hectare',
+                formula: '10,000 m²/ha ÷ (Row Spacing × Tree Spacing)',
+                calc: `10,000 ÷ (${sp.rowM} m × ${sp.treeM} m)`,
+                result: `${formatNum(sp.treesPerHa, 1)} trees/ha`
+              },
+              {
+                num: 2,
+                title: 'Average Dropped Nuts per Tree',
+                formula: 'Total Full-Tree Equivalent Nuts ÷ Sampled Trees' + halfNote,
+                calc: `Mean across ${m.sampleCount} sampled trees`,
+                result: `${formatNum(m.avgNutsPerTree, 1)} nuts/tree`
+              },
+              {
+                num: 3,
+                title: 'Mass Lost per Tree',
+                formula: '(Avg Nuts/Tree × Avg Nut Weight g) ÷ 1,000 g/kg',
+                calc: `(${formatNum(m.avgNutsPerTree, 1)} × ${formatNum(m.nutWeightG, 2)} g) ÷ 1,000`,
+                result: `${formatNum(m.lossPerTreeKg, 3)} kg/tree`
+              },
+              {
+                num: 4,
+                title: 'Yield Loss per Hectare',
+                formula: 'Mass Lost per Tree × Trees per Hectare',
+                calc: `${formatNum(m.lossPerTreeKg, 3)} kg/tree × ${formatNum(sp.treesPerHa, 1)} trees/ha`,
+                result: `${formatNum(m.lossPerHaKg, 1)} kg/ha`
+              },
+              {
+                num: 5,
+                title: 'Total Block Yield Loss',
+                formula: 'Loss per Hectare × Block Area (ha)',
+                calc: `${formatNum(m.lossPerHaKg, 1)} kg/ha × ${formatNum(m.areaHa, 2)} ha = ${formatNum(m.totalLossKg, 0)} kg`,
+                result: `${formatNum(m.totalLossTonnes, 2)} tonnes`,
+                highlight: true
+              }
+            ];
+          } else {
+            steps = [
+              {
+                num: 1,
+                title: 'Total Sampled Area',
+                formula: 'Sample Points × Quadrat Area',
+                calc: `${m.sampleCount} spots × ${formatNum(m.quadratM2, 2)} m²`,
+                result: `${formatNum(m.totalSampledM2, 2)} m²`
+              },
+              {
+                num: 2,
+                title: 'Average Whole-Floor Density',
+                formula: 'Total Nuts Counted ÷ Total Sampled Area',
+                calc: `${formatNum(m.totalNuts)} nuts ÷ ${formatNum(m.totalSampledM2, 2)} m²`,
+                result: `${formatNum(m.nutsPerM2, 2)} nuts/m²`
+              },
+              {
+                num: 3,
+                title: 'Mass Lost per Square Metre',
+                formula: 'Average Nut Density × Average Nut Weight (NIS)',
+                calc: `${formatNum(m.nutsPerM2, 2)} nuts/m² × ${formatNum(m.nutWeightG, 2)} g`,
+                result: `${formatNum(m.massPerM2G, 2)} g/m²`
+              },
+              {
+                num: 4,
+                title: 'Yield Loss per Hectare (Full Floor)',
+                formula: '(Mass per m² × 10,000 m²/ha) ÷ 1,000 g/kg',
+                calc: `(${formatNum(m.massPerM2G, 2)} g × 10,000) ÷ 1,000`,
+                result: `${formatNum(m.lossPerHaKg, 1)} kg/ha`
+              },
+              {
+                num: 5,
+                title: 'Total Block Yield Loss',
+                formula: 'Loss per Hectare × Block Area (ha)',
+                calc: `${formatNum(m.lossPerHaKg, 1)} kg/ha × ${formatNum(m.areaHa, 2)} ha = ${formatNum(m.totalLossKg, 0)} kg`,
+                result: `${formatNum(m.totalLossTonnes, 2)} tonnes`,
+                highlight: true
+              }
+            ];
+          }
+
+          container.innerHTML = steps.map(st => `
+            <div class="rounded-xl p-3.5 border ${st.highlight ? 'bg-[#FFFBEB] border-[#FDE68A]' : 'bg-[#F8F7F4] border-[#E5E2D9]'}">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <span class="w-6 h-6 rounded-full ${st.highlight ? 'bg-[#D97706] text-white' : 'bg-[#1B4332] text-white'} text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${st.num}</span>
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold text-slate-900">${st.title}</div>
+                    <div class="text-xs text-slate-500">${st.formula}</div>
+                    <div class="mt-1.5 font-mono text-xs sm:text-sm text-slate-800 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 inline-block">
+                      ${st.calc}
+                    </div>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-sm sm:text-base font-extrabold ${st.highlight ? 'text-[#92400E]' : 'text-[#1B4332]'}">${st.result}</div>
+                </div>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        syncNutWeightSlider();
+      }
+
+      function syncNutWeightSlider() {
+        const block = getActiveBlock();
+        const yieldMode = state.assessMode === 'yield';
+        const slider = document.getElementById('whatif-weight-slider');
+        slider.value = Math.min(8.5, Math.max(3.5, block.nutWeightG));
+        document.getElementById('whatif-blurb').textContent = yieldMode
+          ? 'Shared with drop. See how average NIS nut weight changes on-tree tonnes for this block.'
+          : 'Test how average NIS nut weight affects total tonnes lost for this block';
+        document.getElementById('whatif-drop-results').classList.toggle('hidden', yieldMode);
+        document.getElementById('whatif-yield-results').classList.toggle('hidden', !yieldMode);
+        updateWhatIfDisplay();
+      }
+
+      function updateWhatIfDisplay() {
+        const block = getActiveBlock();
+        const w = parseFloat(document.getElementById('whatif-weight-slider').value) || 5.0;
+        document.getElementById('whatif-weight-display').textContent = `${formatNum(w, 2)} g`;
+        const sim = computeBlockMetrics(block, w);
+        document.getElementById('whatif-loss-ha').textContent = `${formatNum(sim.lossPerHaKg, 0)} kg/ha`;
+        document.getElementById('whatif-loss-tonnes').textContent = `${formatNum(sim.totalLossTonnes, 2)} tonnes`;
+        const y = computeYieldMetrics(block, w);
+        document.getElementById('whatif-yield-tha').textContent = y.tPerHa == null ? '—' : `${formatT(y.tPerHa)} t/ha`;
+        document.getElementById('whatif-yield-tonnes').textContent = y.blockTonnes == null ? '—' : `${formatT(y.blockTonnes)} tonnes`;
+      }
+
+      function renderSummaryView() {
+        renderTotalCropPanels();
+        if (state.assessMode === 'yield') {
+          renderYieldSummary();
+          return;
+        }
+        const block = getActiveBlock();
+        const m = computeBlockMetrics(block);
+
+        document.getElementById('chart-subtitle').textContent =
+          `${block.name} (${block.cultivar}) — ${m.sampleCount} spots logged`;
+
+        // Stats row
+        const statsEl = document.getElementById('summary-stats-row');
+        statsEl.innerHTML = `
+          <div class="bg-[#F8F7F4] rounded-xl p-2.5">
+            <div class="text-[11px] text-slate-500">Min / Max</div>
+            <div class="text-sm font-bold text-slate-900">${m.sampleCount ? `${m.minCount} / ${m.maxCount} nuts` : '—'}</div>
+          </div>
+          <div class="bg-[#F8F7F4] rounded-xl p-2.5">
+            <div class="text-[11px] text-slate-500">Mean / Median</div>
+            <div class="text-sm font-bold text-slate-900">${m.sampleCount ? `${formatNum(m.meanCount, 1)} / ${formatNum(m.medianCount, 1)}` : '—'}</div>
+          </div>
+          <div class="bg-[#F8F7F4] rounded-xl p-2.5">
+            <div class="text-[11px] text-slate-500">Std Dev</div>
+            <div class="text-sm font-bold text-slate-900">${m.sampleCount > 1 ? `±${formatNum(m.stdDev, 1)} nuts` : '—'}</div>
+          </div>
+          <div class="bg-[#F8F7F4] rounded-xl p-2.5">
+            <div class="text-[11px] text-slate-500">L vs R Avg</div>
+            <div class="text-sm font-bold text-slate-900">${
+              m.leftAvg !== null || m.rightAvg !== null
+                ? `${m.leftAvg !== null ? formatNum(m.leftAvg, 1) : '—'} / ${m.rightAvg !== null ? formatNum(m.rightAvg, 1) : '—'}`
+                : 'Both sides'
+            }</div>
+          </div>
+        `;
+
+        // Chart.js bar chart
+        const canvas = document.getElementById('samples-chart');
+        if (samplesChart) {
+          samplesChart.destroy();
+          samplesChart = null;
+        }
+        const labels = block.samples.map((_, i) => `#${i + 1}`);
+        const dataVals = block.samples.map(s => s.count);
+        const avgLine = block.samples.map(() => Number(m.meanCount.toFixed(2)));
+
+        if (typeof Chart !== 'undefined') {
+          samplesChart = new Chart(canvas, {
+            type: 'bar',
+            data: {
+              labels: labels.length ? labels : ['No samples'],
+              datasets: [
+                {
+                  type: 'bar',
+                  label: 'Nuts Counted',
+                  data: dataVals.length ? dataVals : [0],
+                  backgroundColor: '#2D6A4F',
+                  borderRadius: 6,
+                  maxBarThickness: 36
+                },
+                {
+                  type: 'line',
+                  label: 'Block Average',
+                  data: avgLine.length ? avgLine : [0],
+                  borderColor: '#D97706',
+                  borderWidth: 2,
+                  borderDash: [5, 5],
+                  pointRadius: 0,
+                  fill: false
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: {
+                    label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y} nuts`
+                  }
+                }
+              },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  title: { display: true, text: m.method === 'per_tree' ? 'Nuts per Sample' : 'Nuts per Quadrat', font: { size: 11 } },
+                  grid: { color: '#EFECE6' }
+                },
+                x: {
+                  grid: { display: false }
+                }
+              }
+            }
+          });
+        }
+
+        // Block-by-block comparison table
+        const tbody = document.getElementById('summary-blocks-tbody');
+        let grandHa = 0, grandSpots = 0, grandTonnes = 0;
+        const rowsHtml = state.blocks.map(b => {
+          const bm = computeBlockMetrics(b);
+          grandHa += bm.areaHa;
+          grandSpots += bm.sampleCount;
+          grandTonnes += bm.totalLossTonnes;
+          return `
+            <tr class="${b.id === block.id ? 'bg-[#F0FDF4]' : ''}">
+              <td class="px-3 py-2.5 font-semibold text-slate-900">${escapeHtml(b.name)}</td>
+              <td class="px-3 py-2.5 text-slate-600">${escapeHtml(METHOD_SHORT[bm.method])}</td>
+              <td class="px-3 py-2.5 text-right text-slate-700">${bm.method === 'whole_floor' ? '—' : formatNum(bm.spacing.treesPerHa, 0)}</td>
+              <td class="px-3 py-2.5 text-right text-slate-700">${formatNum(bm.areaHa, 1)}</td>
+              <td class="px-3 py-2.5 text-right text-slate-700">${bm.sampleCount}</td>
+              <td class="px-3 py-2.5 text-right text-slate-700">${formatNum(bm.lossPerHaKg, 0)}</td>
+              <td class="px-3 py-2.5 text-right font-extrabold text-[#B45309]">${formatNum(bm.totalLossTonnes, 2)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.innerHTML = rowsHtml + `
+          <tr class="bg-[#F8F7F4] font-bold border-t-2 border-slate-200">
+            <td class="px-3 py-2.5 text-slate-900" colspan="3">Orchard Total</td>
+            <td class="px-3 py-2.5 text-right text-slate-900">${formatNum(grandHa, 1)}</td>
+            <td class="px-3 py-2.5 text-right text-slate-900">${grandSpots}</td>
+            <td class="px-3 py-2.5 text-right text-slate-400">—</td>
+            <td class="px-3 py-2.5 text-right font-extrabold text-[#1B4332]">${formatNum(grandTonnes, 2)} t</td>
+          </tr>
+        `;
+      }
+
+      function renderAll() {
+        renderHeader();
+        renderTabs();
+        const choosing = state.assessMode !== 'drop' && state.assessMode !== 'yield';
+        if (!choosing) {
+          if (state.activeTab === 'count') {
+            if (state.assessMode === 'yield') renderYieldView();
+            else renderCountView();
+          }
+          if (state.activeTab === 'blocks') renderBlocksView();
+          if (state.activeTab === 'math') renderMathView();
+          if (state.activeTab === 'summary') renderSummaryView();
+        }
+        if (typeof lucide !== 'undefined') {
+          lucide.createIcons();
+        }
+      }
+
+      function yieldScale() {
+        if (!(state.yieldMultiplier > 0) || !(state.yieldFraction > 0)) return null;
+        return { fraction: state.yieldFraction, multiplier: state.yieldMultiplier };
+      }
+
+      function setYieldError(message) {
+        const el = document.getElementById('yield-error');
+        if (!message) {
+          el.classList.add('hidden');
+          el.textContent = '';
+          return;
+        }
+        el.textContent = message;
+        el.classList.remove('hidden');
+      }
+
+      function paintYieldEquivalent() {
+        const count = Math.max(0, parseInt(document.getElementById('yield-count-input').value, 10) || 0);
+        const el = document.getElementById('yield-equivalent');
+        const scale = yieldScale();
+        if (!scale) {
+          el.textContent = 'Enter the fraction of the canopy you counted.';
+          return;
+        }
+        const nuts = count * scale.multiplier;
+        const shown = Number.isInteger(nuts) ? formatNum(nuts, 0) : formatNum(nuts, 1);
+        el.textContent = `${formatNum(count, 0)} counted ${formatMultiplier(scale.multiplier)} = ${shown} nuts/tree`;
+      }
+
+      function paintYieldPreset() {
+        const custom = state.yieldPreset === 'custom';
+        document.querySelectorAll('.yield-preset').forEach(btn => {
+          const selected = btn.dataset.preset === state.yieldPreset;
+          btn.classList.toggle('border-[#1B4332]', selected);
+          btn.classList.toggle('bg-[#1B4332]', selected);
+          btn.classList.toggle('text-white', selected);
+          btn.classList.toggle('border-slate-300', !selected);
+          btn.classList.toggle('bg-white', !selected);
+          btn.classList.toggle('text-slate-700', !selected);
+        });
+        document.getElementById('yield-custom-row').classList.toggle('hidden', !custom);
+        const input = document.getElementById('yield-fraction-input');
+        if (custom && document.activeElement !== input && state.yieldFraction > 0) {
+          const matched = CANOPY_PRESETS.find(item => Math.abs(item.fraction - state.yieldFraction) < 1e-8 && item.multiplier === state.yieldMultiplier);
+          input.value = matched ? matched.id : String(Math.round(state.yieldFraction * 1000) / 1000);
+        }
+        paintYieldEquivalent();
+      }
+
+      function selectYieldPreset(id) {
+        if (id === 'custom') {
+          state.yieldPreset = 'custom';
+          const parsed = parseCanopyFraction(document.getElementById('yield-fraction-input').value);
+          if (parsed) {
+            state.yieldFraction = parsed.fraction;
+            state.yieldMultiplier = parsed.multiplier;
+            setYieldError('');
+          } else {
+            state.yieldFraction = null;
+            state.yieldMultiplier = null;
+          }
+        } else {
+          const preset = CANOPY_PRESETS.find(item => item.id === id);
+          if (!preset) return;
+          state.yieldPreset = id;
+          state.yieldFraction = preset.fraction;
+          state.yieldMultiplier = preset.multiplier;
+          setYieldError('');
+        }
+        saveState();
+        paintYieldPreset();
+      }
+
+      function fillYieldResult(block) {
+        const y = computeYieldMetrics(block);
+        const tha = document.getElementById('yield-result-tha');
+        const range = document.getElementById('yield-result-range');
+        const stats = document.getElementById('yield-result-stats');
+        const meta = document.getElementById('yield-result-meta');
+        if (y.n === 0) {
+          tha.textContent = '—';
+          range.textContent = 'Log sample trees to estimate yield';
+          stats.textContent = '';
+          meta.textContent = `${formatNum(y.treesPerHa, 1)} trees/ha from ${y.spacing.rowM} × ${y.spacing.treeM} m · ${formatNum(y.nutWeightG, 2)} g NIS`;
+          return;
+        }
+        tha.textContent = `${formatT(y.tPerHa)} t/ha${y.hasEstimate ? ' estimated' : ''}`;
+        range.textContent = y.tPerHaLow == null
+          ? 'n=1, range needs another tree'
+          : `Range ${formatT(y.tPerHaLow)}–${formatT(y.tPerHaHigh)} t/ha`;
+        const nutsBit = y.meanNutsPerTree == null ? '' : ` · ${formatNum(y.meanNutsPerTree, 1)} nuts/tree`;
+        stats.textContent = y.se == null
+          ? `n=${y.n}${nutsBit}`
+          : `n=${y.n}${nutsBit} · SD ${formatT(y.sd)} kg · SE ${formatT(y.se)} kg`;
+        const blockT = y.blockTonnes == null ? 'block area not set' : `${formatT(y.blockTonnes)} t on ${formatNum(y.areaHa, 1)} ha`;
+        const tag = y.hasEstimate ? 'Estimated · ' : '';
+        meta.textContent = `${tag}${formatT(y.kgPerTree)} kg/tree · ${formatNum(y.kgPerHa, 1)} kg/ha · ${formatT(y.tPerHa)} t/ha · ${formatNum(y.treesPerHa, 1)} trees/ha · ${blockT}`;
+      }
+
+      function totalCropMarkup(block) {
+        const y = computeYieldMetrics(block);
+        const crop = combineCrop(computeBlockMetrics(block), y);
+        if (!crop) return '';
+        const pct = crop.dropPct == null ? null : `${formatNum(crop.dropPct, 1)}%`;
+        const tonnes = value => value == null ? '—' : `${formatT(value)} t`;
+        const share = pct
+          ? `<div class="text-4xl font-extrabold text-[#92400E]">${pct}</div>
+             <div class="text-sm font-semibold text-slate-800">Drop is ${pct} of total crop</div>`
+          : '<div class="text-sm font-semibold text-slate-800">Both counts are zero, so the drop share is not defined.</div>';
+        return `
+          <div class="card-surface p-4 space-y-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Total crop · ${escapeHtml(block.name)}</h2>
+              <p class="text-xs text-slate-500">On-tree yield plus nuts already on the ground.</p>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-[#D8F3DC] rounded-xl p-2.5">
+                <div class="text-[11px] font-semibold text-[#1B4332]">On-tree</div>
+                <div class="text-lg font-extrabold text-[#1B4332]">${tonnes(crop.yieldTonnes)}</div>
+                <div class="text-[11px] text-[#1B4332]">${formatT(crop.yieldTHa)} t/ha</div>
+              </div>
+              <div class="bg-[#FFFBEB] rounded-xl p-2.5">
+                <div class="text-[11px] font-semibold text-[#92400E]">Dropped</div>
+                <div class="text-lg font-extrabold text-[#92400E]">${tonnes(crop.dropTonnes)}</div>
+                <div class="text-[11px] text-[#92400E]">${formatT(crop.dropTHa)} t/ha</div>
+              </div>
+              <div class="bg-[#1B4332] rounded-xl p-2.5">
+                <div class="text-[11px] font-semibold text-[#B7E4C7]">Total</div>
+                <div class="text-lg font-extrabold text-white">${tonnes(crop.totalTonnes)}</div>
+                <div class="text-[11px] text-[#D8F3DC]">${formatT(crop.totalTHa)} t/ha</div>
+              </div>
+            </div>
+            <div class="text-center pt-1">
+              ${share}
+              <div class="text-xs text-slate-600 mt-2">${formatT(y.kgPerTree)} kg/tree · ${formatNum(y.kgPerHa, 1)} kg/ha · ${formatT(y.tPerHa)} t/ha${y.hasEstimate ? ' · estimated' : ''}${y.meanNutsPerTree == null ? '' : ` · ${formatNum(y.meanNutsPerTree, 1)} nuts/tree`}</div>
+              <div class="text-xs text-slate-500 mt-1">${crop.nYield} yield trees · ${crop.nDrop} drop samples</div>
+            </div>
+          </div>`;
+      }
+
+      function renderTotalCropPanels() {
+        const summary = document.getElementById('summary-total-crop');
+        const cards = state.blocks.map(totalCropMarkup).filter(Boolean);
+        if (!cards.length) {
+          summary.classList.add('hidden');
+          summary.innerHTML = '';
+        } else {
+          summary.classList.remove('hidden');
+          summary.innerHTML = cards.join('');
+        }
+      }
+
+      function renderYieldView() {
+        placeGpsPanel('yield-gps-slot');
+        const block = getActiveBlock();
+        if (!Array.isArray(block.yieldTrees)) block.yieldTrees = [];
+        fillYieldResult(block);
+        document.getElementById('yield-point-label').textContent = `Sample Tree #${block.yieldTrees.length + 1}`;
+        const countInput = document.getElementById('yield-count-input');
+        if (document.activeElement !== countInput) countInput.value = state.yieldCount || 0;
+        paintYieldPreset();
+        paintYieldMethod();
+        renderGpsStatus();
+        document.getElementById('yield-trees-badge').textContent = String(block.yieldTrees.length);
+        const list = document.getElementById('yield-trees-list');
+        if (!block.yieldTrees.length) {
+          list.innerHTML = '<div class="p-6 text-center text-slate-400 text-sm">No sample trees yet. Count a whole tree, or a marked section, then log it.</div>';
+        } else {
+          const reversed = block.yieldTrees.map((tree, index) => ({ ...tree, num: index + 1 })).reverse();
+          list.innerHTML = reversed.map(tree => {
+            const estimate = treeMethod(tree) === 'estimate';
+            const kg = treeKg(tree, block.nutWeightG);
+            const nuts = equivalentNuts(tree);
+            const shown = Number.isInteger(nuts) ? formatNum(nuts, 0) : formatNum(nuts, 1);
+            const headline = estimate
+              ? `${formatT(kg)} kg/tree`
+              : `${shown} nuts/tree`;
+            const badge = estimate
+              ? 'Estimate'
+              : `${escapeHtml(String(tree.count))} ${formatMultiplier(Number(tree.multiplier) || 1)}`;
+            return `
+              <div class="px-4 py-2.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="w-7 h-7 rounded-lg bg-[#ECEAE3] text-slate-700 text-xs font-bold flex items-center justify-center">#${tree.num}</span>
+                    <span class="text-sm font-extrabold text-slate-900">${headline}</span>
+                    <span class="text-[11px] font-semibold text-[#1B4332] bg-[#D8F3DC] px-1.5 py-0.5 rounded">${badge}</span>
+                    <span class="text-[11px] text-slate-400">${escapeHtml(tree.time || '')}</span>
+                  </div>
+                  ${gpsMapsLink(tree.gps)}
+                  ${tree.note ? `<div class="text-xs text-slate-500 truncate mt-0.5">${escapeHtml(tree.note)}</div>` : ''}
+                </div>
+                <button type="button" data-delete-yield="${escapeHtml(tree.id)}" class="delete-yield-btn tap-btn p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Remove sample tree">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>`;
+          }).join('');
+        }
+        const inline = document.getElementById('yield-total-crop');
+        const activeCard = totalCropMarkup(block);
+        if (!activeCard) {
+          inline.classList.add('hidden');
+          inline.innerHTML = '';
+        } else {
+          inline.classList.remove('hidden');
+          inline.innerHTML = activeCard;
+        }
+      }
+
+      function renderYieldMath() {
+        const block = getActiveBlock();
+        const y = computeYieldMetrics(block);
+        const sp = y.spacing;
+        document.getElementById('yield-math-block-name').textContent = block.name;
+        const container = document.getElementById('yield-steps-container');
+        if (y.n === 0) {
+          container.innerHTML = `
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900">
+              <strong>No sample trees in "${escapeHtml(block.name)}" yet.</strong> Count nuts still on the tree. This is before harvest, so nuts on the ground stay in Assess drop.
+            </div>`;
+          return;
+        }
+        const steps = [
+          {
+            num: 1,
+            title: 'Trees per hectare',
+            formula: '10,000 ÷ (row spacing × tree spacing)',
+            calc: `10,000 ÷ (${sp.rowM} m × ${sp.treeM} m)`,
+            result: `${formatNum(sp.treesPerHa, 1)} trees/ha`
+          },
+          {
+            num: 2,
+            title: 'Whole-tree equivalents',
+            formula: 'Nuts counted × multiplier for the canopy fraction',
+            calc: `${y.n} sample tree${y.n === 1 ? '' : 's'}`,
+            result: y.meanNutsPerTree == null ? 'no nut counts' : `mean ${formatNum(y.meanNutsPerTree, 1)}`
+          },
+          {
+            num: 3,
+            title: 'Spread of the mean',
+            formula: 'Sample SD uses n−1. SE = SD ÷ √n',
+            calc: y.se == null ? 'One tree' : `SD ${formatNum(y.sd, 1)} ÷ √${y.n}`,
+            result: y.se == null ? 'n=1' : `SE ${formatNum(y.se, 1)}`
+          },
+          {
+            num: 4,
+            title: 'Kilograms per tree',
+            formula: y.hasEstimate
+              ? 'Mean of each tree: counted nuts × multiplier × NIS grams ÷ 1,000, or the entered kg'
+              : 'Mean nuts/tree × NIS grams ÷ 1,000',
+            calc: y.meanNutsPerTree == null
+              ? `mean of ${y.n} entered kg/tree figures`
+              : `(${formatNum(y.meanNutsPerTree, 1)} × ${formatNum(y.nutWeightG, 2)} g) ÷ 1,000`,
+            result: `${formatT(y.kgPerTree)} kg/tree · ${formatNum(y.kgPerHa, 1)} kg/ha`
+          },
+          {
+            num: 5,
+            title: 'Tonnes per hectare',
+            formula: 'kg/tree × trees/ha ÷ 1,000',
+            calc: `${formatT(y.kgPerTree)} × ${formatNum(sp.treesPerHa, 1)} ÷ 1,000`,
+            result: `${formatT(y.tPerHa)} t/ha`
+          },
+          {
+            num: 6,
+            title: 'Range (mean ± 2 SE)',
+            formula: 'The same conversion on mean − 2 SE and mean + 2 SE',
+            calc: y.tPerHaLow == null ? 'Needs at least 2 trees' : `${formatT(y.tPerHaLow)} to ${formatT(y.tPerHaHigh)}`,
+            result: y.blockTonnes == null ? `${formatT(y.tPerHa)} t/ha` : `${formatT(y.blockTonnes)} t on ${formatNum(y.areaHa, 1)} ha`,
+            highlight: true
+          }
+        ];
+        container.innerHTML = steps.map(st => `
+          <div class="rounded-xl p-3.5 border ${st.highlight ? 'bg-[#FFFBEB] border-[#FDE68A]' : 'bg-[#F8F7F4] border-[#E5E2D9]'}">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span class="w-6 h-6 rounded-full ${st.highlight ? 'bg-[#D97706] text-white' : 'bg-[#1B4332] text-white'} text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${st.num}</span>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-slate-900">${st.title}</div>
+                  <div class="text-xs text-slate-500">${st.formula}</div>
+                  <div class="mt-1.5 font-mono text-xs sm:text-sm text-slate-800 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 inline-block">${st.calc}</div>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-sm sm:text-base font-extrabold ${st.highlight ? 'text-[#92400E]' : 'text-[#1B4332]'}">${st.result}</div>
+              </div>
+            </div>
+          </div>`).join('');
+      }
+
+      function renderYieldSummary() {
+        const block = getActiveBlock();
+        const y = computeYieldMetrics(block);
+        const summaryNuts = y.meanNutsPerTree == null ? '' : ` · ${formatNum(y.meanNutsPerTree, 1)} nuts/tree`;
+        const summaryTag = y.hasEstimate ? 'Estimated · ' : '';
+        document.getElementById('summary-yield-result').innerHTML = `
+          <div id="summary-yield-card" class="card-surface p-4 space-y-1">
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">On-tree yield · ${escapeHtml(block.name)}${y.hasEstimate ? ' · estimated' : ''}</div>
+            <div class="text-4xl font-extrabold text-[#1B4332]">${y.tPerHa == null ? '—' : `${formatT(y.tPerHa)} t/ha`}</div>
+            <div class="text-base font-bold text-slate-800">${y.n === 0 ? 'No sample trees yet' : y.tPerHaLow == null ? 'n=1, range needs another tree' : `Range ${formatT(y.tPerHaLow)}–${formatT(y.tPerHaHigh)} t/ha`}</div>
+            <div id="summary-yield-figures" class="text-sm font-semibold text-slate-800">${y.n ? `${summaryTag}${formatT(y.kgPerTree)} kg/tree · ${formatNum(y.kgPerHa, 1)} kg/ha · ${formatT(y.tPerHa)} t/ha` : ''}</div>
+            <div class="text-xs text-slate-500">${y.n ? `n=${y.n}${summaryNuts}` : ''}</div>
+            <div class="text-xs text-slate-600">${formatNum(y.treesPerHa, 1)} trees/ha · ${formatNum(y.nutWeightG, 2)} g NIS${y.blockTonnes == null ? '' : ` · ${formatT(y.blockTonnes)} t on ${formatNum(y.areaHa, 1)} ha`}</div>
+          </div>`;
+        document.getElementById('yield-summary-tbody').innerHTML = state.blocks.map(b => {
+          const metrics = computeYieldMetrics(b);
+          const range = metrics.tPerHaLow == null ? '—' : `${formatT(metrics.tPerHaLow)}–${formatT(metrics.tPerHaHigh)}`;
+          return `<tr class="${b.id === block.id ? 'bg-[#F0FDF4]' : ''}">
+            <td class="px-3 py-2.5 font-semibold text-slate-900">${escapeHtml(b.name)}</td>
+            <td class="px-3 py-2.5 text-right">${metrics.n}${metrics.hasEstimate ? ' est.' : ''}</td>
+            <td class="px-3 py-2.5 text-right">${metrics.kgPerTree == null ? '—' : formatT(metrics.kgPerTree)}</td>
+            <td class="px-3 py-2.5 text-right">${metrics.kgPerHa == null ? '—' : formatNum(metrics.kgPerHa, 1)}</td>
+            <td class="px-3 py-2.5 text-right">${metrics.meanNutsPerTree == null ? '—' : formatNum(metrics.meanNutsPerTree, 1)}</td>
+            <td class="px-3 py-2.5 text-right">${metrics.tPerHa == null ? '—' : formatT(metrics.tPerHa)}</td>
+            <td class="px-3 py-2.5 text-right">${range}</td>
+            <td class="px-3 py-2.5 text-right font-extrabold text-[#1B4332]">${metrics.blockTonnes == null ? '—' : formatT(metrics.blockTonnes)}</td>
+          </tr>`;
+        }).join('');
+        document.getElementById('yield-chart-subtitle').textContent = `${block.name} — ${y.n} sample tree${y.n === 1 ? '' : 's'}`;
+        const canvas = document.getElementById('yield-chart');
+        if (yieldChart) {
+          yieldChart.destroy();
+          yieldChart = null;
+        }
+        if (typeof Chart === 'undefined') return;
+        try {
+        const chartKg = y.hasEstimate || y.meanNutsPerTree == null;
+        const series = chartKg ? (y.kgValues || []) : y.nutsPerTree;
+        const seriesMean = chartKg ? y.kgPerTree : y.meanNutsPerTree;
+        const labels = series.map((_, index) => `#${index + 1}`);
+        const avg = seriesMean == null ? [] : series.map(() => Number(Number(seriesMean).toFixed(3)));
+        yieldChart = new Chart(canvas, {
+          type: 'bar',
+          data: {
+            labels: labels.length ? labels : ['No trees'],
+            datasets: [
+              {
+                type: 'bar',
+                label: chartKg ? 'kg per tree' : 'Nuts per tree',
+                data: series.length ? series : [0],
+                backgroundColor: '#1B4332',
+                borderRadius: 6,
+                maxBarThickness: 36
+              },
+              {
+                type: 'line',
+                label: 'Mean',
+                data: avg.length ? avg : [0],
+                borderColor: '#D97706',
+                borderWidth: 2,
+                borderDash: [5, 5],
+                pointRadius: 0,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, title: { display: true, text: 'Nuts per tree', font: { size: 11 } }, grid: { color: '#EFECE6' } },
+              x: { grid: { display: false } }
+            }
+          }
+        });
+        } catch (err) {
+          yieldChart = null;
+        }
+      }
+
+
+      // ==================== BLOCK MODAL ====================
+
+      function updateModalMethodFields() {
+        const method = document.getElementById('form-calc-method').value;
+        const spacingSection = document.getElementById('form-spacing-section');
+        const canopyWrap = document.getElementById('form-canopy-width-wrap');
+        const quadratWrap = document.getElementById('form-quadrat-wrap');
+        const helpEl = document.getElementById('form-method-help');
+        const previewEl = document.getElementById('form-spacing-preview');
+
+        const rowM = parseFloat(document.getElementById('form-row-spacing').value) || 8.0;
+        const treeM = parseFloat(document.getElementById('form-tree-spacing').value) || 4.0;
+        const canopyW = parseFloat(document.getElementById('form-canopy-width').value) || 4.0;
+        const sp = computeSpacingStats(rowM, treeM, canopyW);
+
+        if (method === 'under_canopy') {
+          spacingSection.classList.remove('hidden');
+          canopyWrap.classList.remove('hidden');
+          quadratWrap.classList.remove('opacity-40', 'pointer-events-none');
+          helpEl.textContent = 'Quadrats placed under the canopy only. Scales by canopy strip area so empty inter-row space isn’t overcounted.';
+          previewEl.innerHTML = `<span>${formatNum(sp.treesPerHa, 1)} trees/ha</span><span>${formatNum(sp.canopyCoverPct, 0)}% canopy (${formatNum(sp.effectiveCanopyM2PerHa, 0)} m²/ha)</span>`;
+        } else if (method === 'per_tree') {
+          spacingSection.classList.remove('hidden');
+          canopyWrap.classList.add('hidden');
+          quadratWrap.classList.add('opacity-40', 'pointer-events-none');
+          helpEl.textContent = 'Count all dropped nuts around each tree (single-side L/R counts are doubled automatically) and multiply by Trees/ha.';
+          previewEl.innerHTML = `<span>${formatNum(sp.treesPerHa, 1)} trees/ha</span><span>${sp.rowM} m × ${sp.treeM} m spacing</span>`;
+        } else {
+          spacingSection.classList.add('hidden');
+          quadratWrap.classList.remove('opacity-40', 'pointer-events-none');
+          helpEl.textContent = 'Random quadrats across both canopy and inter-row wheel tracks. Scales across the full 10,000 m²/ha.';
+        }
+      }
+
+      function openBlockModal(blockToEdit) {
+        const modal = document.getElementById('block-modal');
+        const title = document.getElementById('block-modal-title');
+        if (blockToEdit) {
+          title.textContent = 'Edit Orchard Block';
+          document.getElementById('form-block-id').value = blockToEdit.id;
+          document.getElementById('form-block-name').value = blockToEdit.name;
+          document.getElementById('form-cultivar').value = CULTIVAR_DEFAULTS[blockToEdit.cultivar] ? blockToEdit.cultivar : 'Custom';
+          document.getElementById('form-area-ha').value = blockToEdit.areaHa;
+          document.getElementById('form-calc-method').value = blockToEdit.calcMethod || 'under_canopy';
+          document.getElementById('form-row-spacing').value = blockToEdit.rowSpacingM || 8.0;
+          document.getElementById('form-tree-spacing').value = blockToEdit.treeSpacingM || 4.0;
+          document.getElementById('form-canopy-width').value = blockToEdit.canopyWidthM || 4.0;
+          document.getElementById('form-nut-weight').value = blockToEdit.nutWeightG;
+          document.getElementById('form-quadrat-m2').value = blockToEdit.quadratM2;
+          document.getElementById('form-target-spots').value = blockToEdit.targetSpots;
+          document.getElementById('form-price-kg').value = blockToEdit.pricePerKg || 0;
+          document.getElementById('form-sampling-mode').value = blockToEdit.samplingMode || 'Both';
+        } else {
+          title.textContent = 'Add Orchard Block';
+          document.getElementById('form-block-id').value = '';
+          document.getElementById('form-block-name').value = '';
+          document.getElementById('form-cultivar').value = 'A203';
+          document.getElementById('form-area-ha').value = 5.0;
+          document.getElementById('form-calc-method').value = 'under_canopy';
+          document.getElementById('form-row-spacing').value = 8.0;
+          document.getElementById('form-tree-spacing').value = 4.0;
+          document.getElementById('form-canopy-width').value = 4.0;
+          document.getElementById('form-nut-weight').value = CULTIVAR_DEFAULTS['A203'];
+          document.getElementById('form-quadrat-m2').value = 1.0;
+          document.getElementById('form-target-spots').value = 15;
+          document.getElementById('form-price-kg').value = 0;
+          document.getElementById('form-sampling-mode').value = 'Alternate';
+        }
+        updateModalMethodFields();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeBlockModal() {
+        const modal = document.getElementById('block-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      // ==================== EXPORT HELPERS ====================
+
+      function exportCsv() {
+        const csv = buildCsv(state);
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `macadamia_nut_drop_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('CSV downloaded');
+      }
+
+      function copyFieldReport() {
+        const text = buildFieldReport(state, new Date().toLocaleDateString('en-AU'));
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Field report copied')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Field report copied');
+        } catch (e) {
+          showToast('Could not copy report');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // ==================== EVENT LISTENERS ====================
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          saveState();
+          renderAll();
+        });
+      });
+
+      // Active block dropdown
+      document.getElementById('active-block-select').addEventListener('change', e => {
+        state.activeBlockId = e.target.value;
+        const blk = getActiveBlock();
+        state.currentSide = getNextSuggestedSide(blk);
+        state.currentCount = 0;
+        state.yieldCount = 0;
+        saveState();
+        renderAll();
+      });
+
+      // Header & Blocks "+ New Block"
+      document.getElementById('header-new-block-btn').addEventListener('click', () => openBlockModal(null));
+      document.getElementById('blocks-add-btn').addEventListener('click', () => openBlockModal(null));
+      document.getElementById('quick-edit-block-btn').addEventListener('click', () => openBlockModal(getActiveBlock()));
+      document.getElementById('yield-edit-block-btn').addEventListener('click', () => openBlockModal(getActiveBlock()));
+      document.getElementById('btn-assess-drop').addEventListener('click', () => {
+        state.assessMode = 'drop';
+        state.activeTab = 'count';
+        saveState();
+        renderAll();
+      });
+      document.getElementById('btn-assess-yield').addEventListener('click', () => {
+        state.assessMode = 'yield';
+        state.activeTab = 'count';
+        saveState();
+        renderAll();
+      });
+      document.getElementById('btn-change-mode').addEventListener('click', () => {
+        state.assessMode = null;
+        saveState();
+        renderAll();
+      });
+
+      function adjustYield(delta) {
+        state.yieldCount = Math.max(0, (parseInt(state.yieldCount, 10) || 0) + delta);
+        document.getElementById('yield-count-input').value = state.yieldCount;
+        paintYieldEquivalent();
+      }
+      document.getElementById('btn-yield-plus-1').addEventListener('click', () => adjustYield(1));
+      document.getElementById('btn-yield-plus-5').addEventListener('click', () => adjustYield(5));
+      document.getElementById('btn-yield-plus-10').addEventListener('click', () => adjustYield(10));
+      document.getElementById('btn-yield-plus-50').addEventListener('click', () => adjustYield(50));
+      document.getElementById('btn-yield-minus-1').addEventListener('click', () => adjustYield(-1));
+      document.getElementById('btn-yield-zero').addEventListener('click', () => {
+        state.yieldCount = 0;
+        document.getElementById('yield-count-input').value = 0;
+        paintYieldEquivalent();
+      });
+      document.getElementById('yield-count-input').addEventListener('input', () => {
+        const val = parseInt(document.getElementById('yield-count-input').value, 10);
+        state.yieldCount = Number.isFinite(val) && val >= 0 ? val : 0;
+        paintYieldEquivalent();
+      });
+      document.querySelectorAll('.yield-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectYieldPreset(btn.dataset.preset);
+          if (btn.dataset.preset === 'custom') document.getElementById('yield-fraction-input').focus();
+        });
+      });
+      document.getElementById('yield-fraction-input').addEventListener('input', () => {
+        state.yieldPreset = 'custom';
+        const parsed = parseCanopyFraction(document.getElementById('yield-fraction-input').value);
+        if (parsed) {
+          state.yieldFraction = parsed.fraction;
+          state.yieldMultiplier = parsed.multiplier;
+          setYieldError('');
+        } else {
+          state.yieldFraction = null;
+          state.yieldMultiplier = null;
+          setYieldError('Enter a fraction from above 0 up to 1, such as 1/4 or 0.25.');
+        }
+        paintYieldPreset();
+      });
+      function paintYieldMethod() {
+        const estimate = state.yieldEntryMethod === 'estimate';
+        document.getElementById('yield-count-fields').classList.toggle('hidden', estimate);
+        document.getElementById('yield-estimate-fields').classList.toggle('hidden', !estimate);
+        document.querySelectorAll('.yield-method').forEach(btn => {
+          const selected = btn.dataset.yieldMethod === (estimate ? 'estimate' : 'count');
+          btn.classList.toggle('border-[#1B4332]', selected);
+          btn.classList.toggle('bg-[#1B4332]', selected);
+          btn.classList.toggle('text-white', selected);
+          btn.classList.toggle('border-slate-300', !selected);
+          btn.classList.toggle('bg-white', !selected);
+          btn.classList.toggle('text-slate-700', !selected);
+        });
+      }
+
+      document.querySelectorAll('.yield-method').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.yieldEntryMethod = btn.dataset.yieldMethod === 'estimate' ? 'estimate' : 'count';
+          setYieldError('');
+          saveState();
+          paintYieldMethod();
+        });
+      });
+      document.getElementById('yield-kg-input').addEventListener('input', () => {
+        const val = parseFloat(document.getElementById('yield-kg-input').value);
+        state.yieldKg = Number.isFinite(val) && val >= 0 ? val : null;
+      });
+
+      document.getElementById('btn-log-yield').addEventListener('click', () => {
+        const block = getActiveBlock();
+        if (!Array.isArray(block.yieldTrees)) block.yieldTrees = [];
+        const note = document.getElementById('yield-note-input').value.trim();
+        const gps = state.currentGps ? { ...state.currentGps } : null;
+        const base = {
+          id: 'y-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          note,
+          time: new Date().toTimeString().slice(0, 5),
+          gps
+        };
+        let toast = '';
+        if (state.yieldEntryMethod === 'estimate') {
+          const kg = parseFloat(document.getElementById('yield-kg-input').value);
+          if (!Number.isFinite(kg) || kg < 0) {
+            setYieldError('Enter kilograms per tree, for example 2.5.');
+            document.getElementById('yield-kg-input').focus();
+            return;
+          }
+          block.yieldTrees.push({ ...base, method: 'estimate', kgPerTree: kg });
+          state.yieldKg = null;
+          document.getElementById('yield-kg-input').value = '';
+          toast = `Logged estimate #${block.yieldTrees.length} (${formatT(kg)} kg/tree)`;
+        } else {
+          const scale = yieldScale();
+          if (!scale) {
+            setYieldError('Enter the fraction of the canopy you counted, greater than 0 and at most 1.');
+            document.getElementById('yield-custom-row').classList.remove('hidden');
+            document.getElementById('yield-fraction-input').focus();
+            return;
+          }
+          const countVal = Math.max(0, parseInt(document.getElementById('yield-count-input').value, 10) || 0);
+          block.yieldTrees.push({
+            ...base,
+            method: 'count',
+            count: countVal,
+            fraction: scale.fraction,
+            multiplier: scale.multiplier
+          });
+          state.yieldCount = 0;
+          toast = `Logged tree #${block.yieldTrees.length} (${countVal} ${formatMultiplier(scale.multiplier)})`;
+        }
+        state.currentGps = null;
+        document.getElementById('yield-note-input').value = '';
+        document.getElementById('manual-gps-input').value = '';
+        document.getElementById('gps-error-msg').classList.add('hidden');
+        setYieldError('');
+        saveState();
+        renderAll();
+        showToast(toast);
+      });
+      document.getElementById('yield-trees-list').addEventListener('click', e => {
+        const btn = e.target.closest('.delete-yield-btn');
+        if (!btn) return;
+        const block = getActiveBlock();
+        block.yieldTrees = (block.yieldTrees || []).filter(tree => tree.id !== btn.dataset.deleteYield);
+        saveState();
+        renderAll();
+        showToast('Sample tree removed');
+      });
+      document.getElementById('btn-clear-yield').addEventListener('click', () => {
+        const block = getActiveBlock();
+        const trees = block.yieldTrees || [];
+        if (!trees.length) return;
+        openConfirm(
+          'Clear sample trees?',
+          `Remove all ${trees.length} yield trees from "${block.name}"? Drop samples stay.`,
+          () => {
+            block.yieldTrees = [];
+            saveState();
+            renderAll();
+            showToast('Yield trees cleared');
+          }
+        );
+      });
+
+      // Counter buttons
+      function adjustCount(delta) {
+        state.currentCount = Math.max(0, (parseInt(state.currentCount, 10) || 0) + delta);
+        document.getElementById('live-count-input').value = state.currentCount;
+      }
+      document.getElementById('btn-plus-1').addEventListener('click', () => adjustCount(1));
+      document.getElementById('btn-plus-5').addEventListener('click', () => adjustCount(5));
+      document.getElementById('btn-plus-10').addEventListener('click', () => adjustCount(10));
+      document.getElementById('btn-minus-1').addEventListener('click', () => adjustCount(-1));
+      document.getElementById('btn-reset-count').addEventListener('click', () => {
+        state.currentCount = 0;
+        document.getElementById('live-count-input').value = 0;
+      });
+      document.getElementById('live-count-input').addEventListener('input', e => {
+        const val = parseInt(e.target.value, 10);
+        state.currentCount = Number.isFinite(val) && val >= 0 ? val : 0;
+      });
+
+      // Side selector buttons
+      document.querySelectorAll('.side-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.currentSide = btn.dataset.side;
+          renderCountView();
+        });
+      });
+
+      // Log sample point
+      document.getElementById('btn-log-sample').addEventListener('click', () => {
+        const block = getActiveBlock();
+        const noteInput = document.getElementById('sample-note-input');
+        const countVal = Math.max(0, parseInt(document.getElementById('live-count-input').value, 10) || 0);
+        const now = new Date();
+        const timeStr = now.toTimeString().slice(0, 5);
+
+        block.samples.push({
+          id: 's-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          count: countVal,
+          side: state.currentSide,
+          gps: state.currentGps ? { ...state.currentGps } : null,
+          note: noteInput.value.trim(),
+          time: timeStr
+        });
+
+        state.currentCount = 0;
+        state.currentGps = null;
+        noteInput.value = '';
+        document.getElementById('manual-gps-input').value = '';
+        document.getElementById('gps-error-msg').classList.add('hidden');
+        state.currentSide = getNextSuggestedSide(block);
+
+        saveState();
+        renderAll();
+        showToast(`Logged Point #${block.samples.length} (${countVal} nuts)`);
+      });
+
+      // Delete individual sample (delegated)
+      document.getElementById('samples-list-container').addEventListener('click', e => {
+        const btn = e.target.closest('.delete-sample-btn');
+        if (!btn) return;
+        const sampleId = btn.dataset.deleteSample;
+        const block = getActiveBlock();
+        block.samples = block.samples.filter(s => s.id !== sampleId);
+        saveState();
+        renderAll();
+        showToast('Sample point removed');
+      });
+
+      // Clear all samples in active block
+      document.getElementById('btn-clear-samples').addEventListener('click', () => {
+        const block = getActiveBlock();
+        if (block.samples.length === 0) return;
+        openConfirm(
+          'Clear all samples?',
+          `Remove all ${block.samples.length} sample points from "${block.name}"?`,
+          () => {
+            block.samples = [];
+            state.currentSide = getNextSuggestedSide(block);
+            saveState();
+            renderAll();
+            showToast('Samples cleared');
+          }
+        );
+      });
+
+      // Blocks list delegated actions
+      document.getElementById('blocks-list-container').addEventListener('click', e => {
+        const openBtn = e.target.closest('.select-block-btn');
+        if (openBtn) {
+          state.activeBlockId = openBtn.dataset.selectBlock;
+          state.currentSide = getNextSuggestedSide(getActiveBlock());
+          state.yieldCount = 0;
+          state.activeTab = 'count';
+          saveState();
+          renderAll();
+          return;
+        }
+        const editBtn = e.target.closest('.edit-block-btn');
+        if (editBtn) {
+          const blk = state.blocks.find(b => b.id === editBtn.dataset.editBlock);
+          if (blk) openBlockModal(blk);
+          return;
+        }
+        const delBtn = e.target.closest('.delete-block-btn');
+        if (delBtn) {
+          const blk = state.blocks.find(b => b.id === delBtn.dataset.deleteBlock);
+          if (!blk || state.blocks.length <= 1) return;
+          const yieldN = Array.isArray(blk.yieldTrees) ? blk.yieldTrees.length : 0;
+          openConfirm(
+            'Delete block?',
+            yieldN > 0
+              ? `Delete "${blk.name}", its ${blk.samples.length} drop samples, and its ${yieldN} yield trees?`
+              : `Delete "${blk.name}" and its ${blk.samples.length} sample points?`,
+            () => {
+              state.blocks = state.blocks.filter(b => b.id !== blk.id);
+              if (state.activeBlockId === blk.id) {
+                state.activeBlockId = state.blocks[0].id;
+              }
+              saveState();
+              renderAll();
+              showToast('Block deleted');
+            }
+          );
+        }
+      });
+
+      // Modal cultivar auto-fill nut weight
+      document.getElementById('form-cultivar').addEventListener('change', e => {
+        const def = CULTIVAR_DEFAULTS[e.target.value];
+        if (def) {
+          document.getElementById('form-nut-weight').value = def;
+        }
+      });
+
+      // Modal method & spacing live preview
+      ['form-calc-method', 'form-row-spacing', 'form-tree-spacing', 'form-canopy-width'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateModalMethodFields);
+        document.getElementById(id).addEventListener('change', updateModalMethodFields);
+      });
+
+      // Modal auto-suggest target spots when area changes (if creating new block)
+      document.getElementById('form-area-ha').addEventListener('input', e => {
+        if (document.getElementById('form-block-id').value) return;
+        const ha = parseFloat(e.target.value);
+        if (Number.isFinite(ha) && ha > 0) {
+          const suggested = Math.max(10, Math.min(40, Math.round(ha * 3)));
+          document.getElementById('form-target-spots').value = suggested;
+        }
+      });
+
+      // Block form submit
+      document.getElementById('block-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('form-block-id').value;
+        const rowSpacingM = Math.max(0.5, parseFloat(document.getElementById('form-row-spacing').value) || 8.0);
+        const treeSpacingM = Math.max(0.5, parseFloat(document.getElementById('form-tree-spacing').value) || 4.0);
+        const canopyWidthM = Math.min(rowSpacingM, Math.max(0.5, parseFloat(document.getElementById('form-canopy-width').value) || 4.0));
+
+        const payload = {
+          name: document.getElementById('form-block-name').value.trim() || 'Untitled Block',
+          cultivar: document.getElementById('form-cultivar').value,
+          areaHa: Math.max(0.1, parseFloat(document.getElementById('form-area-ha').value) || 5.0),
+          calcMethod: document.getElementById('form-calc-method').value,
+          rowSpacingM,
+          treeSpacingM,
+          canopyWidthM,
+          nutWeightG: Math.max(0.5, parseFloat(document.getElementById('form-nut-weight').value) || 5.0),
+          quadratM2: Math.max(0.05, parseFloat(document.getElementById('form-quadrat-m2').value) || 1.0),
+          targetSpots: Math.max(1, parseInt(document.getElementById('form-target-spots').value, 10) || 15),
+          pricePerKg: Math.max(0, parseFloat(document.getElementById('form-price-kg').value) || 0),
+          samplingMode: document.getElementById('form-sampling-mode').value
+        };
+
+        if (id) {
+          const existing = state.blocks.find(b => b.id === id);
+          if (existing) {
+            Object.assign(existing, payload);
+            showToast('Block updated');
+          }
+        } else {
+          const newBlock = {
+            id: 'blk-' + Date.now(),
+            ...payload,
+            samples: [],
+            yieldTrees: []
+          };
+          state.blocks.push(newBlock);
+          state.activeBlockId = newBlock.id;
+          state.currentSide = getNextSuggestedSide(newBlock);
+          state.currentCount = 0;
+          state.yieldCount = 0;
+          showToast('Block added');
+        }
+
+        closeBlockModal();
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('block-modal-close').addEventListener('click', closeBlockModal);
+      document.getElementById('block-modal-cancel').addEventListener('click', closeBlockModal);
+      document.getElementById('block-modal').addEventListener('click', e => {
+        if (e.target.id === 'block-modal') closeBlockModal();
+      });
+
+      // Confirm modal buttons
+      document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirm);
+      document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+        const cb = pendingConfirmCallback;
+        closeConfirm();
+        if (cb) cb();
+      });
+
+      // Math view controls
+      document.getElementById('whatif-weight-slider').addEventListener('input', updateWhatIfDisplay);
+      document.getElementById('btn-apply-whatif').addEventListener('click', () => {
+        const block = getActiveBlock();
+        const w = parseFloat(document.getElementById('whatif-weight-slider').value);
+        if (Number.isFinite(w) && w > 0) {
+          block.nutWeightG = w;
+          saveState();
+          renderAll();
+          showToast(`Updated ${block.name} to ${w.toFixed(2)} g`);
+        }
+      });
+
+      document.getElementById('btn-load-example-check').addEventListener('click', () => {
+        const ex = state.blocks.find(b => b.id === 'blk-a203-example');
+        if (ex) {
+          state.activeBlockId = ex.id;
+          saveState();
+          renderAll();
+          showToast('Showing 8 ha A203 example');
+        } else {
+          const def = createDefaultState().blocks[0];
+          state.blocks.unshift(def);
+          state.activeBlockId = def.id;
+          saveState();
+          renderAll();
+          showToast('Restored 8 ha A203 example');
+        }
+      });
+
+      // ==================== GPS & BACKUP HANDLERS ====================
+
+      function renderGpsStatus() {
+        const bar = document.getElementById('gps-status-bar');
+        const textEl = document.getElementById('gps-status-text');
+        if (state.currentGps) {
+          const acc = state.currentGps.accuracyM ? ` (±${Math.round(state.currentGps.accuracyM)}m)` : '';
+          textEl.textContent = `GPS pinned: ${Number(state.currentGps.lat).toFixed(5)}, ${Number(state.currentGps.lng).toFixed(5)}${acc}`;
+          bar.classList.remove('hidden');
+          bar.classList.add('flex');
+        } else {
+          bar.classList.add('hidden');
+          bar.classList.remove('flex');
+        }
+      }
+
+      function showGpsError(msg) {
+        const el = document.getElementById('gps-error-msg');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+
+      document.getElementById('btn-pin-gps').addEventListener('click', () => {
+        const errEl = document.getElementById('gps-error-msg');
+        const lbl = document.getElementById('pin-gps-label');
+        errEl.classList.add('hidden');
+
+        if (!navigator.geolocation) {
+          showGpsError('Live GPS is not available here. Tap "Paste GPS" to enter coordinates from Maps.');
+          document.getElementById('manual-gps-row').classList.remove('hidden');
+          return;
+        }
+
+        lbl.textContent = 'Locating…';
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            lbl.textContent = 'Pin GPS';
+            state.currentGps = {
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              accuracyM: pos.coords.accuracy || null
+            };
+            renderGpsStatus();
+            showToast('GPS point pinned');
+          },
+          err => {
+            lbl.textContent = 'Pin GPS';
+            const reason = err && err.code === 1
+              ? 'Location permission was blocked in this view. Tap "Paste GPS" to enter coordinates from Google/Apple Maps, or allow location when opened in your browser.'
+              : 'Could not get a GPS fix right now. Tap "Paste GPS" to enter coordinates manually.';
+            showGpsError(reason);
+            document.getElementById('manual-gps-row').classList.remove('hidden');
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+      });
+
+      document.getElementById('btn-toggle-manual-gps').addEventListener('click', () => {
+        const row = document.getElementById('manual-gps-row');
+        row.classList.toggle('hidden');
+        if (!row.classList.contains('hidden')) {
+          document.getElementById('manual-gps-input').focus();
+        }
+      });
+
+      document.getElementById('btn-apply-manual-gps').addEventListener('click', () => {
+        const raw = document.getElementById('manual-gps-input').value.trim();
+        const errEl = document.getElementById('gps-error-msg');
+        const match = raw.match(/(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)/);
+        if (!match) {
+          showGpsError('Enter latitude and longitude, e.g. -24.8661, 152.3489');
+          return;
+        }
+        const lat = parseFloat(match[1]);
+        const lng = parseFloat(match[2]);
+        if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+          showGpsError('Coordinates out of range. Check latitude (-90 to 90) and longitude (-180 to 180).');
+          return;
+        }
+        errEl.classList.add('hidden');
+        state.currentGps = { lat, lng, accuracyM: null };
+        document.getElementById('manual-gps-row').classList.add('hidden');
+        renderGpsStatus();
+        showToast('GPS coordinates set');
+      });
+
+      document.getElementById('btn-clear-gps').addEventListener('click', () => {
+        state.currentGps = null;
+        renderGpsStatus();
+      });
+
+      // Backup & Restore JSON
+      document.getElementById('btn-save-backup').addEventListener('click', () => {
+        const payload = JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), blocks: state.blocks }, null, 2);
+        const blob = new Blob([payload], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `macadamia_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Backup file saved');
+      });
+
+      document.getElementById('btn-load-backup').addEventListener('click', () => {
+        document.getElementById('backup-file-input').click();
+      });
+
+      document.getElementById('backup-file-input').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            if (!parsed || !Array.isArray(parsed.blocks) || parsed.blocks.length === 0) {
+              showToast('Invalid backup file');
+              return;
+            }
+            state.blocks = parsed.blocks.map(migrateBlock);
+            state.activeBlockId = state.blocks[0].id;
+            state.currentCount = 0;
+            state.currentGps = null;
+            saveState();
+            renderAll();
+            showToast(`Restored ${state.blocks.length} block(s)`);
+          } catch (err) {
+            showToast('Could not read backup file');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      // Export & Copy
+      document.getElementById('btn-export-csv').addEventListener('click', exportCsv);
+      document.getElementById('btn-copy-report').addEventListener('click', copyFieldReport);
+
+      function watchCounterUpdates() {
+        if (!('serviceWorker' in navigator)) return;
+        const banner = document.getElementById('app-update');
+        const button = document.getElementById('btn-apply-update');
+        navigator.serviceWorker.register('./sw.js').then((registration) => {
+          const announce = () => {
+            const show = Boolean(registration.waiting && navigator.serviceWorker.controller);
+            banner.classList.toggle('hidden', !show);
+            banner.classList.toggle('flex', show);
+          };
+          announce();
+          registration.addEventListener('updatefound', () => {
+            const worker = registration.installing;
+            worker?.addEventListener('statechange', () => {
+              if (worker.state === 'installed') announce();
+            });
+          });
+          button.addEventListener('click', () => {
+            const waiting = registration.waiting;
+            if (!waiting) {
+              window.location.reload();
+              return;
+            }
+            let reloaded = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+              if (reloaded) return;
+              reloaded = true;
+              window.location.reload();
+            });
+            waiting.postMessage({ type: 'SKIP_WAITING' });
+          });
+        }).catch(() => {});
+      }
+
+      // Init
+      state.currentSide = getNextSuggestedSide(getActiveBlock());
+      renderAll();
+      watchCounterUpdates();
+    })();
+  </script>
+</body>
+</html>

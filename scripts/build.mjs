@@ -37,6 +37,13 @@ const version = new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14);
 const counterSw = fs.readFileSync(path.join("public", "macadamia-counter", "sw.js"), "utf8")
   .replaceAll("__CACHE_VERSION__", version);
 fs.writeFileSync(path.join(counterDir, "sw.js"), counterSw);
+
+// Review copy only. Its storage key and cache name differ from the live counter.
+const previewDir = path.join(site, "macadamia-counter-preview");
+fs.cpSync(path.join("public", "macadamia-counter-preview"), previewDir, { recursive: true });
+const previewSw = fs.readFileSync(path.join(previewDir, "sw.js"), "utf8")
+  .replaceAll("__CACHE_VERSION__", version);
+fs.writeFileSync(path.join(previewDir, "sw.js"), previewSw);
 const assets = [
   "./",
   "./index.html",
