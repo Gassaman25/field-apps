@@ -28,9 +28,10 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  // The nut-drop counter and its preview are separate pages. Leave them to the
-  // network so this worker neither serves nor replaces them. Match each name
-  // exactly: "macadamia-counter" must not also swallow "macadamia-counter-preview".
+  // The nut-drop counter has its own worker. The retired preview path must
+  // stay on the network too, so a visit there 404s instead of opening this app.
+  // Match each name exactly: "macadamia-counter" must not also swallow
+  // "macadamia-counter-preview".
   const scopePath = new URL(self.registration.scope).pathname.replace(/\/?$/, "/");
   const standalone = ["macadamia-counter", "macadamia-counter-preview"];
   if (standalone.some((name) => {

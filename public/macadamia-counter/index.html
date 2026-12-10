@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Macadamia Field Counter — Nut Drop & Yield Loss Tracker</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background-color: #F4F3EE;
@@ -59,6 +59,10 @@
 
   <!-- Header and tabs stick together so a taller phone header cannot cover the tabs. -->
   <div id="app-chrome" class="sticky top-0 z-30">
+  <div id="app-update" hidden class="bg-[#D97706] text-[#1C1917] px-4 py-2.5 flex items-center justify-between gap-3 text-sm font-semibold">
+    <span>An update is available. Reload to use the new version.</span>
+    <button id="btn-apply-update" type="button" class="tap-btn shrink-0 rounded-lg bg-[#1B4332] text-white text-xs font-bold px-3 py-2">Reload</button>
+  </div>
   <header class="bg-[#1B4332] text-white shadow-sm">
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
@@ -212,17 +216,18 @@
           </div>
 
           <div class="space-y-1.5">
+            <label for="sample-note-input" class="block text-xs font-semibold text-slate-600">Note (optional)</label>
+            <input id="sample-note-input" type="text" placeholder="Optional note (e.g. Row 4)" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F] focus:border-[#2D6A4F]" />
+            <div id="drop-gps-slot">
+            <div id="gps-panel" class="space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <label for="sample-note-input" class="block text-xs font-semibold text-slate-600">Location: GPS Pin or Note</label>
+              <span class="block text-xs font-semibold text-slate-600">GPS</span>
               <button id="btn-toggle-manual-gps" type="button" class="tap-btn text-[11px] font-semibold text-[#1B4332] hover:underline">Paste GPS</button>
             </div>
-            <div class="flex items-stretch gap-1.5">
-              <button id="btn-pin-gps" type="button" class="tap-btn shrink-0 px-3 py-2 rounded-lg bg-[#1B4332] hover:bg-[#23533E] text-white text-xs font-bold flex items-center gap-1.5">
-                <i data-lucide="locate-fixed" class="w-4 h-4"></i>
-                <span id="pin-gps-label">Pin GPS</span>
-              </button>
-              <input id="sample-note-input" type="text" placeholder="Optional note (e.g. Row 4)" class="min-w-0 flex-1 px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F] focus:border-[#2D6A4F]" />
-            </div>
+            <button id="btn-pin-gps" type="button" class="tap-btn w-full px-3 py-2 rounded-lg bg-[#1B4332] hover:bg-[#23533E] text-white text-xs font-bold flex items-center justify-center gap-1.5">
+              <i data-lucide="locate-fixed" class="w-4 h-4"></i>
+              <span id="pin-gps-label">Pin GPS</span>
+            </button>
             <div id="manual-gps-row" class="hidden flex items-center gap-1.5">
               <input id="manual-gps-input" type="text" placeholder="-24.8661, 152.3489" class="min-w-0 flex-1 px-2.5 py-1.5 text-xs font-mono rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
               <button id="btn-apply-manual-gps" type="button" class="tap-btn px-2.5 py-1.5 rounded-lg bg-[#2D6A4F] text-white text-xs font-semibold">Set</button>
@@ -232,6 +237,8 @@
               <button id="btn-clear-gps" type="button" class="tap-btn text-[#1B4332] hover:text-red-700 font-bold shrink-0 px-1" title="Clear GPS pin">×</button>
             </div>
             <p id="gps-error-msg" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5"></p>
+            </div>
+            </div>
           </div>
         </div>
 
@@ -362,6 +369,7 @@
           <label for="yield-note-input" class="block text-xs font-semibold text-slate-600 mb-1.5">Note (optional)</label>
           <input id="yield-note-input" type="text" placeholder="Optional note (e.g. Row 4, north side)" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]" />
         </div>
+        <div id="yield-gps-slot"></div>
 
         <button id="btn-log-yield" type="button" class="tap-btn w-full py-3.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white font-bold text-base shadow-sm">Log Sample Tree</button>
       </div>
@@ -1014,7 +1022,23 @@
         show('summary-yield', yieldMode);
       }
 
+      function placeGpsPanel(slotId) {
+        const panel = document.getElementById('gps-panel');
+        const slot = document.getElementById(slotId);
+        if (panel && slot && panel.parentElement !== slot) slot.appendChild(panel);
+      }
+
+      function gpsMapsLink(gps) {
+        if (!gps) return '';
+        const lat = Number(gps.lat);
+        const lng = Number(gps.lng);
+        const acc = gps.accuracyM ? ` (±${Math.round(gps.accuracyM)}m)` : '';
+        const href = `https://www.google.com/maps?q=${encodeURIComponent(lat + ',' + lng)}`;
+        return `<div class="mt-0.5"><a href="${href}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-[#1B4332] bg-[#D8F3DC]/80 hover:bg-[#B7E4C7] px-1.5 py-0.5 rounded"><i data-lucide="map-pin" class="w-3 h-3"></i>${lat.toFixed(5)}, ${lng.toFixed(5)}${acc}</a></div>`;
+      }
+
       function renderCountView() {
+        placeGpsPanel('drop-gps-slot');
         const block = getActiveBlock();
         const m = computeBlockMetrics(block);
 
@@ -1126,7 +1150,7 @@
                     }">${escapeHtml(item.side)}</span>
                     <span class="text-[11px] text-slate-400">${escapeHtml(item.time || '')}</span>
                   </div>
-                  ${item.gps ? `<div class="mt-0.5"><a href="https://www.google.com/maps?q=${encodeURIComponent(item.gps.lat + ',' + item.gps.lng)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-[#1B4332] bg-[#D8F3DC]/80 hover:bg-[#B7E4C7] px-1.5 py-0.5 rounded"><i data-lucide="map-pin" class="w-3 h-3"></i>${Number(item.gps.lat).toFixed(5)}, ${Number(item.gps.lng).toFixed(5)}${item.gps.accuracyM ? ` (±${Math.round(item.gps.accuracyM)}m)` : ''}</a></div>` : ''}
+                  ${gpsMapsLink(item.gps)}
                   ${item.note ? `<div class="text-xs text-slate-500 truncate">${escapeHtml(item.note)}</div>` : ''}
                 </div>
               </div>
@@ -1719,6 +1743,7 @@
       }
 
       function renderYieldView() {
+        placeGpsPanel('yield-gps-slot');
         const block = getActiveBlock();
         if (!Array.isArray(block.yieldTrees)) block.yieldTrees = [];
         fillYieldResult(block);
@@ -1726,6 +1751,7 @@
         const countInput = document.getElementById('yield-count-input');
         if (document.activeElement !== countInput) countInput.value = state.yieldCount || 0;
         paintYieldPreset();
+        renderGpsStatus();
         document.getElementById('yield-trees-badge').textContent = String(block.yieldTrees.length);
         const list = document.getElementById('yield-trees-list');
         if (!block.yieldTrees.length) {
@@ -1744,6 +1770,7 @@
                     <span class="text-[11px] font-semibold text-[#1B4332] bg-[#D8F3DC] px-1.5 py-0.5 rounded">${escapeHtml(String(tree.count))} ${formatMultiplier(Number(tree.multiplier) || 1)}</span>
                     <span class="text-[11px] text-slate-400">${escapeHtml(tree.time || '')}</span>
                   </div>
+                  ${gpsMapsLink(tree.gps)}
                   ${tree.note ? `<div class="text-xs text-slate-500 truncate mt-0.5">${escapeHtml(tree.note)}</div>` : ''}
                 </div>
                 <button type="button" data-delete-yield="${escapeHtml(tree.id)}" class="delete-yield-btn tap-btn p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Remove sample tree">
@@ -2135,10 +2162,14 @@
           fraction: scale.fraction,
           multiplier: scale.multiplier,
           note: document.getElementById('yield-note-input').value.trim(),
-          time: new Date().toTimeString().slice(0, 5)
+          time: new Date().toTimeString().slice(0, 5),
+          gps: state.currentGps ? { ...state.currentGps } : null
         });
         state.yieldCount = 0;
+        state.currentGps = null;
         document.getElementById('yield-note-input').value = '';
+        document.getElementById('manual-gps-input').value = '';
+        document.getElementById('gps-error-msg').classList.add('hidden');
         setYieldError('');
         saveState();
         renderAll();
@@ -2551,9 +2582,42 @@
       document.getElementById('btn-export-csv').addEventListener('click', exportCsv);
       document.getElementById('btn-copy-report').addEventListener('click', copyFieldReport);
 
+      function watchCounterUpdates() {
+        if (!('serviceWorker' in navigator)) return;
+        const banner = document.getElementById('app-update');
+        const button = document.getElementById('btn-apply-update');
+        navigator.serviceWorker.register('./sw.js').then((registration) => {
+          const announce = () => {
+            if (registration.waiting && navigator.serviceWorker.controller) banner.hidden = false;
+          };
+          announce();
+          registration.addEventListener('updatefound', () => {
+            const worker = registration.installing;
+            worker?.addEventListener('statechange', () => {
+              if (worker.state === 'installed') announce();
+            });
+          });
+          button.addEventListener('click', () => {
+            const waiting = registration.waiting;
+            if (!waiting) {
+              window.location.reload();
+              return;
+            }
+            let reloaded = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+              if (reloaded) return;
+              reloaded = true;
+              window.location.reload();
+            });
+            waiting.postMessage({ type: 'SKIP_WAITING' });
+          });
+        }).catch(() => {});
+      }
+
       // Init
       state.currentSide = getNextSuggestedSide(getActiveBlock());
       renderAll();
+      watchCounterUpdates();
     })();
   </script>
 </body>
