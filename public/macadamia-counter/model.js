@@ -57,6 +57,7 @@ export const YIELD_CSV_HEADERS = [
   'Nuts_per_Tree', 'Note', 'Time', 'Latitude', 'Longitude', 'GPS_Accuracy_m',
   'n', 'Mean_Nuts_per_Tree', 'SD', 'SE',
   'Kg_per_Tree', 'T_per_ha', 'T_per_ha_Low', 'T_per_ha_High', 'Block_Tonnes',
+  'Method', 'Tree_Kg',
 ];
 
 export const CROP_CSV_HEADERS = [
@@ -205,6 +206,22 @@ export function equivalentNuts(tree) {
   return count * multiplier;
 }
 
+// Trees saved before estimate mode have no method. They are nut counts.
+export function treeMethod(tree) {
+  return tree?.method === 'estimate' ? 'estimate' : 'count';
+}
+
+// Counted kg/tree = nuts × canopy multiplier × NIS grams / 1,000.
+// An estimate stores kilograms directly and does not use the nut weight.
+export function treeKg(tree, nutWeightG) {
+  if (treeMethod(tree) === 'estimate') {
+    const kg = Number(tree?.kgPerTree);
+    return Number.isFinite(kg) && kg > 0 ? kg : 0;
+  }
+  const grams = Math.max(0.1, Number(nutWeightG) || 5);
+  return (equivalentNuts(tree) * grams) / 1000;
+}
+
 export function parseCanopyFraction(raw) {
   const text = String(raw ?? '').trim();
   if (!text) return null;
@@ -240,23 +257,30 @@ export function computeYieldMetrics(block, overrideWeightG) {
     ? overrideWeightG
     : Math.max(0.1, Number(block?.nutWeightG) || 5);
   const trees = Array.isArray(block?.yieldTrees) ? block.yieldTrees : [];
-  const nutsPerTree = trees.map(equivalentNuts);
-  const stats = sampleStats(nutsPerTree);
+  const kgValues = trees.map((tree) => treeKg(tree, nutWeightG));
+  const stats = sampleStats(kgValues);
+  const countedNuts = trees.filter((tree) => treeMethod(tree) === 'count').map(equivalentNuts);
+  const nutStats = sampleStats(countedNuts);
+  const hasEstimate = trees.some((tree) => treeMethod(tree) === 'estimate');
   const areaNumber = Number(block?.areaHa);
   const areaKnown = Number.isFinite(areaNumber) && areaNumber > 0;
   const areaHa = areaKnown ? areaNumber : null;
-  const toTHa = (nuts) => (nuts * nutWeightG * sp.treesPerHa) / 1e6;
+  const toTHaFromKg = (kg) => (kg * sp.treesPerHa) / 1000;
 
   const empty = {
     n: 0,
-    nutsPerTree,
+    nutsPerTree: countedNuts,
     meanNutsPerTree: null,
+    countedTrees: 0,
+    hasEstimate: false,
     sd: null,
     se: null,
     treesPerHa: sp.treesPerHa,
     spacing: sp,
     nutWeightG,
     kgPerTree: null,
+    kgPerHa: null,
+    kgValues,
     tPerHa: null,
     areaHa,
     blockTonnes: null,
@@ -267,17 +291,17 @@ export function computeYieldMetrics(block, overrideWeightG) {
   };
   if (stats.n === 0) return empty;
 
-  const mean = stats.mean;
-  const kgPerTree = (mean * nutWeightG) / 1000;
-  const tPerHa = toTHa(mean);
+  const kgPerTree = stats.mean;
+  const kgPerHa = kgPerTree * sp.treesPerHa;
+  const tPerHa = toTHaFromKg(kgPerTree);
   const blockTonnes = areaKnown ? tPerHa * areaHa : null;
   let tPerHaLow = null;
   let tPerHaHigh = null;
   let blockTonnesLow = null;
   let blockTonnesHigh = null;
   if (stats.se != null) {
-    tPerHaLow = Math.max(0, toTHa(mean - 2 * stats.se));
-    tPerHaHigh = toTHa(mean + 2 * stats.se);
+    tPerHaLow = toTHaFromKg(Math.max(0, kgPerTree - 2 * stats.se));
+    tPerHaHigh = toTHaFromKg(kgPerTree + 2 * stats.se);
     if (areaKnown) {
       blockTonnesLow = tPerHaLow * areaHa;
       blockTonnesHigh = tPerHaHigh * areaHa;
@@ -286,14 +310,18 @@ export function computeYieldMetrics(block, overrideWeightG) {
 
   return {
     n: stats.n,
-    nutsPerTree,
-    meanNutsPerTree: mean,
+    nutsPerTree: countedNuts,
+    meanNutsPerTree: nutStats.n ? nutStats.mean : null,
+    countedTrees: nutStats.n,
+    hasEstimate,
     sd: stats.sd,
     se: stats.se,
     treesPerHa: sp.treesPerHa,
     spacing: sp,
     nutWeightG,
     kgPerTree,
+    kgPerHa,
+    kgValues,
     tPerHa,
     areaHa,
     blockTonnes,
@@ -483,6 +511,8 @@ export function buildCsv(state) {
           fixedOrBlank(yieldMetrics.tPerHaLow, 3),
           fixedOrBlank(yieldMetrics.tPerHaHigh, 3),
           fixedOrBlank(yieldMetrics.blockTonnes, 3),
+          treeMethod(tree),
+          treeKg(tree, block.nutWeightG).toFixed(3),
         ]);
       });
     }
@@ -544,15 +574,19 @@ export function buildFieldReport(state, dateLabel) {
     if (yieldMetrics.n > 0) {
       const spread = yieldMetrics.se == null
         ? 'one tree, no SD yet'
-        : `SD ${yieldMetrics.sd.toFixed(1)}, SE ${yieldMetrics.se.toFixed(1)}`;
+        : `SD ${yieldMetrics.sd.toFixed(2)} kg, SE ${yieldMetrics.se.toFixed(2)} kg`;
       const range = yieldMetrics.tPerHaLow == null
         ? 'range needs 2 or more trees'
         : `${yieldMetrics.tPerHaLow.toFixed(3)}–${yieldMetrics.tPerHaHigh.toFixed(3)} t/ha`;
       const blockTonnes = yieldMetrics.blockTonnes == null
         ? 'block area not set'
         : `${yieldMetrics.blockTonnes.toFixed(2)} t on ${yieldMetrics.areaHa} ha`;
-      yieldLines.push(`${block.name}: n=${yieldMetrics.n}, mean ${yieldMetrics.meanNutsPerTree.toFixed(1)} nuts/tree (${spread}), ${yieldMetrics.treesPerHa.toFixed(1)} trees/ha, ${block.nutWeightG} g NIS`);
-      yieldLines.push(`  ${yieldMetrics.kgPerTree.toFixed(2)} kg/tree | ${yieldMetrics.tPerHa.toFixed(3)} t/ha (${range}) | ${blockTonnes}`);
+      const nutsBit = yieldMetrics.meanNutsPerTree == null
+        ? 'no nuts counted'
+        : `mean ${yieldMetrics.meanNutsPerTree.toFixed(1)} nuts/tree`;
+      const estimatedBit = yieldMetrics.hasEstimate ? 'estimated, ' : '';
+      yieldLines.push(`${block.name}: n=${yieldMetrics.n}, ${estimatedBit}${nutsBit} (${spread}), ${yieldMetrics.treesPerHa.toFixed(1)} trees/ha, ${block.nutWeightG} g NIS`);
+      yieldLines.push(`  ${yieldMetrics.kgPerTree.toFixed(2)} kg/tree | ${yieldMetrics.tPerHa.toFixed(3)} t/ha | ${yieldMetrics.kgPerHa.toFixed(1)} kg/ha (${range}) | ${blockTonnes}`);
     }
     const crop = combineCrop(computeBlockMetrics(block), yieldMetrics);
     if (crop && crop.totalTonnes != null && crop.dropPct != null) {
